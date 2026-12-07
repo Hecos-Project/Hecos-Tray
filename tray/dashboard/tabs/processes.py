@@ -1,5 +1,4 @@
 import customtkinter as ctk
-import time
 import threading
 import datetime as _dt
 
@@ -12,7 +11,7 @@ from tray.system_utils import (
     get_swarmui_processes, is_swarmui_api_responding, kill_swarmui_processes, start_swarmui,
 )
 
-# ── Colour palette for Ollama status ─────────────────────────────────────────
+# ── Colour palette for status badges ─────────────────────────────────────────
 _GREEN  = "#22c55e"
 _DIMMED = "#6b7280"
 _AMBER  = "#f59e0b"
@@ -29,6 +28,87 @@ def build_processes(ctx):
     outer.pack(fill="both", expand=True, padx=20, pady=20)
     ctx.append_widget(outer)
 
+    # ── Async lifecycle & UI scheduling helpers ───────────────────────────────
+    _stop_event = threading.Event()
+    _inflight_lock = threading.Lock()
+    _inflight = {"ollama": False, "tts": False, "swarmui": False, "hecos": False}
+    _last_text = {"ollama": None, "swarmui": None, "hecos": None}
+
+    outer.bind("<Destroy>", lambda _e: _stop_event.set(), add="+")
+
+    def _tab_active_bg() -> bool:
+        """Safe check for background threads (never touches Tk widgets)."""
+        return (not _stop_event.is_set()) and (ctx.active_tab.get("key") == "processes")
+
+    def _tab_alive_ui() -> bool:
+        """Main-thread check verifying the tab is still active and widgets exist."""
+        if not _tab_active_bg():
+            return False
+        try:
+            return bool(outer.winfo_exists())
+        except Exception:
+            return False
+
+    def _schedule_ui(fn):
+        """Schedule fn on the Tkinter main thread only if this tab is still alive."""
+        if not _tab_active_bg():
+            return
+
+        def _run():
+            if _tab_alive_ui():
+                fn()
+
+        try:
+            ctx.app.after(0, _run)
+        except Exception:
+            pass
+
+    def _schedule_delayed(delay_ms: int, fn):
+        """Schedule fn after delay_ms on the main thread, guarded by tab liveness."""
+        _schedule_ui(lambda: ctx.app.after(delay_ms, lambda: _tab_alive_ui() and fn()))
+
+    def _run_async_section(key: str, fetch_fn, apply_fn):
+        """Run fetch_fn in a daemon thread (with per-section overlap guard) and apply on main thread."""
+        if not _tab_active_bg():
+            return
+        with _inflight_lock:
+            if _inflight.get(key):
+                return
+            _inflight[key] = True
+
+        def _worker():
+            data = None
+            err = None
+            try:
+                if _tab_active_bg():
+                    data = fetch_fn()
+            except Exception as ex:
+                err = ex
+            finally:
+                with _inflight_lock:
+                    _inflight[key] = False
+            if _tab_active_bg():
+                _schedule_ui(lambda d=data, e=err: apply_fn(d, e))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _set_textbox(widget, cache_key: str, content: str):
+        """Update a disabled/read-only CTkTextbox only when its text changed."""
+        if _last_text.get(cache_key) == content:
+            return
+        _last_text[cache_key] = content
+        widget.configure(state="normal")
+        widget.delete("1.0", "end")
+        widget.insert("end", content)
+        widget.configure(state="disabled")
+
+    def _append_log(widget, msg: str):
+        ts = _dt.datetime.now().strftime("%H:%M:%S")
+        widget.configure(state="normal")
+        widget.insert("end", f"[{ts}] {msg}\n")
+        widget.see("end")
+        widget.configure(state="disabled")
+
     title(ctx, outer, "Process Manager")
     subtitle(ctx, outer, "Monitor and manage Ollama, TTS neural engines/daemons, and Hecos subsystems.")
 
@@ -38,7 +118,6 @@ def build_processes(ctx):
     ollama_card = make_card(outer)
     ollama_card.pack(fill="x", pady=(10, 0))
 
-    # Header row
     ol_header = ctk.CTkFrame(ollama_card, fg_color="transparent")
     ol_header.pack(fill="x", padx=15, pady=(12, 4))
 
@@ -50,7 +129,6 @@ def build_processes(ctx):
         text_color=TEXT,
     ).pack(side="left")
 
-    # Status badge
     ol_badge = ctk.CTkLabel(
         ol_header,
         text="● Checking...",
@@ -60,7 +138,6 @@ def build_processes(ctx):
     )
     ol_badge.pack(side="left", padx=(12, 0))
 
-    # Buttons
     btn_ol_stop = ctk.CTkButton(
         ol_header,
         text="⏹  Stop & Free VRAM",
@@ -79,7 +156,6 @@ def build_processes(ctx):
     )
     btn_ol_start.pack(side="right")
 
-    # Process list textbox
     ol_txt = ctk.CTkTextbox(
         ollama_card,
         height=80,
@@ -90,8 +166,8 @@ def build_processes(ctx):
         state="disabled",
     )
     ol_txt.pack(fill="x", padx=10, pady=(4, 4))
+    _set_textbox(ol_txt, "ollama", "  Checking Ollama processes...\n")
 
-    # Log box for Ollama actions
     ol_log = ctk.CTkTextbox(
         ollama_card,
         height=60,
@@ -104,69 +180,66 @@ def build_processes(ctx):
     ol_log.pack(fill="x", padx=10, pady=(0, 12))
 
     def _ol_log(msg: str):
-        ts = _dt.datetime.now().strftime("%H:%M:%S")
-        ol_log.configure(state="normal")
-        ol_log.insert("end", f"[{ts}] {msg}\n")
-        ol_log.see("end")
-        ol_log.configure(state="disabled")
+        _append_log(ol_log, msg)
+
+    def _fetch_ollama():
+        procs = get_ollama_processes()
+        api_ok = is_ollama_api_responding(timeout=1.0)
+        return procs, api_ok
+
+    def _apply_ollama(data, err):
+        if err is not None:
+            ol_badge.configure(text=f"● Error: {err}", text_color=RED)
+            return
+        procs, api_ok = data
+        if api_ok:
+            badge_txt, badge_color = "● API Online", _GREEN
+        elif procs:
+            badge_txt, badge_color = "● Running (API not ready)", _AMBER
+        else:
+            badge_txt, badge_color = "● Offline", _DIMMED
+
+        ol_badge.configure(text=badge_txt, text_color=badge_color)
+
+        if not procs:
+            content = "  No Ollama processes found.\n"
+        else:
+            lines = []
+            for p in procs:
+                mem_str = f"{p['vram_mb']} MB RAM" if p['vram_mb'] else "—"
+                lines.append(
+                    f"  {p['type']:<22} PID: {p['pid']:<8} "
+                    f"CPU: {p['cpu_percent']:>5.1f}%   Mem: {mem_str:<10}  [{p['status']}]\n"
+                )
+            content = "".join(lines)
+        _set_textbox(ol_txt, "ollama", content)
 
     def _refresh_ollama():
-        """Update the Ollama section. Called every 3 s from the background loop."""
-        if ctx.active_tab.get("key") != "processes":
-            return
-        try:
-            procs   = get_ollama_processes()
-            api_ok  = is_ollama_api_responding()
-
-            # Badge
-            if api_ok:
-                badge_txt   = "● API Online"
-                badge_color = _GREEN
-            elif procs:
-                badge_txt   = "● Running (API not ready)"
-                badge_color = _AMBER
-            else:
-                badge_txt   = "● Offline"
-                badge_color = _DIMMED
-
-            ol_badge.configure(text=badge_txt, text_color=badge_color)
-
-            # Process list
-            ol_txt.configure(state="normal")
-            ol_txt.delete("1.0", "end")
-            if not procs:
-                ol_txt.insert("end", "  No Ollama processes found.\n")
-            else:
-                for p in procs:
-                    mem_str = f"{p['vram_mb']} MB RAM" if p['vram_mb'] else "—"
-                    line = (
-                        f"  {p['type']:<22} PID: {p['pid']:<8} "
-                        f"CPU: {p['cpu_percent']:>5.1f}%   Mem: {mem_str:<10}  [{p['status']}]\n"
-                    )
-                    ol_txt.insert("end", line)
-            ol_txt.configure(state="disabled")
-        except Exception as e:
-            ol_badge.configure(text=f"● Error: {e}", text_color=RED)
+        """Asynchronously refresh the Ollama section without blocking the UI thread."""
+        _run_async_section("ollama", _fetch_ollama, _apply_ollama)
 
     def _on_ol_stop():
         btn_ol_stop.configure(state="disabled", text="Stopping...")
         _ol_log("Sending stop signal to Ollama (unload + taskkill)...")
+
         def _bg():
             try:
                 n = kill_ollama_processes()
-                ctx.app.after(0, lambda: _ol_log(
+                _schedule_ui(lambda: _ol_log(
                     f"Done — {n} process group(s) terminated. VRAM freed." if n else "No Ollama processes were running."
                 ))
             except Exception as ex:
-                ctx.app.after(0, lambda: _ol_log(f"Error: {ex}"))
-            ctx.app.after(0, lambda: btn_ol_stop.configure(state="normal", text="⏹  Stop & Free VRAM"))
-            ctx.app.after(0, _refresh_ollama)
+                _schedule_ui(lambda e=ex: _ol_log(f"Error: {e}"))
+            _schedule_ui(lambda: btn_ol_stop.configure(state="normal", text="⏹  Stop & Free VRAM"))
+            _refresh_ollama()
+
         threading.Thread(target=_bg, daemon=True).start()
 
     def _on_ol_start():
         """Start Ollama via Hecos config (reads binary_path from system.yaml)."""
         btn_ol_start.configure(state="disabled", text="Starting...")
         _ol_log("Looking up Ollama executable from Hecos config...")
+
         def _bg():
             try:
                 import sys as _sys, os as _os
@@ -178,26 +251,27 @@ def build_processes(ctx):
                 with open(cfg_path, encoding="utf-8") as _f:
                     _cfg = _yaml.safe_load(_f)
                 bin_path = _cfg.get("backend", {}).get("ollama", {}).get("binary_path", "")
-                ollama_url = _cfg.get("backend", {}).get("ollama", {}).get("url", "http://127.0.0.1:11434")
                 from hecos.core.llm.ollama_lifecycle import find_ollama_executable, OllamaLifecycleManager
                 exe = find_ollama_executable(bin_path)
                 if not exe:
-                    ctx.app.after(0, lambda: _ol_log("❌ Ollama executable not found. Set path in Hecos backend config."))
+                    _schedule_ui(lambda: _ol_log("❌ Ollama executable not found. Set path in Hecos backend config."))
                     return
-                ctx.app.after(0, lambda: _ol_log(f"Launching: {exe}"))
+                _schedule_ui(lambda p=exe: _ol_log(f"Launching: {p}"))
                 _cfg2 = dict(_cfg)
                 _cfg2.setdefault("backend", {}).setdefault("ollama", {})["auto_start_server"] = True
                 mgr = OllamaLifecycleManager.get_instance()
                 mgr.maybe_auto_start_server(_cfg2)
                 if _cfg2.get("backend", {}).get("ollama", {}).get("warmup_model", False):
                     mgr.maybe_warmup_model(_cfg2, delay=4.5)
-                    ctx.app.after(0, lambda: _ol_log("✅ Start + model warm-up scheduled (~5–10 s)."))
+                    _schedule_ui(lambda: _ol_log("✅ Start + model warm-up scheduled (~5–10 s)."))
                 else:
-                    ctx.app.after(0, lambda: _ol_log("✅ Start signal sent. Server should be online in ~5 s."))
+                    _schedule_ui(lambda: _ol_log("✅ Start signal sent. Server should be online in ~5 s."))
             except Exception as ex:
-                ctx.app.after(0, lambda: _ol_log(f"Error: {ex}"))
-            ctx.app.after(0, lambda: btn_ol_start.configure(state="normal", text="▶  Start Server"))
-            ctx.app.after(3000, _refresh_ollama)
+                _schedule_ui(lambda e=ex: _ol_log(f"Error: {e}"))
+            finally:
+                _schedule_ui(lambda: btn_ol_start.configure(state="normal", text="▶  Start Server"))
+                _schedule_delayed(3000, _refresh_ollama)
+
         threading.Thread(target=_bg, daemon=True).start()
 
     btn_ol_stop.configure(command=_on_ol_stop)
@@ -253,11 +327,7 @@ def build_processes(ctx):
     tts_log.pack(fill="x", padx=10, pady=(0, 12))
 
     def _tts_log(msg: str):
-        ts = _dt.datetime.now().strftime("%H:%M:%S")
-        tts_log.configure(state="normal")
-        tts_log.insert("end", f"[{ts}] {msg}\n")
-        tts_log.see("end")
-        tts_log.configure(state="disabled")
+        _append_log(tts_log, msg)
 
     _tts_row_widgets = {}
     _TTS_ORDER = [
@@ -335,8 +405,9 @@ def build_processes(ctx):
             "is_daemon": is_daemon_eng,
         }
 
-    def _apply_tts_snapshot(snap: dict):
-        if ctx.active_tab.get("key") != "processes":
+    def _apply_tts_snapshot(snap: dict, err=None):
+        if err is not None or not isinstance(snap, dict):
+            tts_badge.configure(text=f"● Error: {err or 'unavailable'}", text_color=RED)
             return
         core_online = bool(snap.get("core_online"))
         engines = snap.get("engines") or {}
@@ -412,23 +483,22 @@ def build_processes(ctx):
                 w["stop"].configure(state="disabled")
 
     def _refresh_tts():
-        if ctx.active_tab.get("key") != "processes":
-            return
-        def _bg():
-            snap = get_tts_engines_status()
-            if ctx.active_tab.get("key") == "processes":
-                ctx.app.after(0, lambda: _apply_tts_snapshot(snap))
-        threading.Thread(target=_bg, daemon=True).start()
+        _run_async_section("tts", get_tts_engines_status, _apply_tts_snapshot)
 
     def _make_tts_cmd(eng_key: str, action: str):
         def _handler():
             _tts_log(f"Sending '{action}' to {eng_key}...")
+
             def _bg():
-                ok, msg = control_tts_engine(eng_key, action)
-                prefix = "✅" if ok else "❌"
-                ctx.app.after(0, lambda: _tts_log(f"{prefix} {msg}"))
-                ctx.app.after(200, _refresh_tts)
-                ctx.app.after(500, _refresh_hecos)
+                try:
+                    ok, msg = control_tts_engine(eng_key, action)
+                    prefix = "✅" if ok else "❌"
+                    _schedule_ui(lambda m=f"{prefix} {msg}": _tts_log(m))
+                except Exception as ex:
+                    _schedule_ui(lambda e=ex: _tts_log(f"❌ {e}"))
+                _schedule_delayed(200, _refresh_tts)
+                _schedule_delayed(500, _refresh_hecos)
+
             threading.Thread(target=_bg, daemon=True).start()
         return _handler
 
@@ -440,17 +510,21 @@ def build_processes(ctx):
     def _on_tts_stop_all():
         btn_tts_stop_all.configure(state="disabled", text="Stopping...")
         _tts_log("Stopping all TTS daemons and unloading models from RAM/VRAM...")
+
         def _bg():
-            ok, msg = control_tts_engine("all", "stop")
-            prefix = "✅" if ok else "❌"
-            ctx.app.after(0, lambda: _tts_log(f"{prefix} {msg}"))
-            ctx.app.after(0, lambda: btn_tts_stop_all.configure(state="normal", text="⏹  Stop All & Free RAM/VRAM"))
-            ctx.app.after(200, _refresh_tts)
-            ctx.app.after(500, _refresh_hecos)
+            try:
+                ok, msg = control_tts_engine("all", "stop")
+                prefix = "✅" if ok else "❌"
+                _schedule_ui(lambda m=f"{prefix} {msg}": _tts_log(m))
+            except Exception as ex:
+                _schedule_ui(lambda e=ex: _tts_log(f"❌ {e}"))
+            _schedule_ui(lambda: btn_tts_stop_all.configure(state="normal", text="⏹  Stop All & Free RAM/VRAM"))
+            _schedule_delayed(200, _refresh_tts)
+            _schedule_delayed(500, _refresh_hecos)
+
         threading.Thread(target=_bg, daemon=True).start()
 
     btn_tts_stop_all.configure(command=_on_tts_stop_all)
-
 
     # ══════════════════════════════════════════════════════════════════════════
     # ── SWARMUI SECTION ───────────────────────────────────────────────────────
@@ -506,6 +580,7 @@ def build_processes(ctx):
         state="disabled",
     )
     swarm_txt.pack(fill="x", padx=10, pady=(4, 4))
+    _set_textbox(swarm_txt, "swarmui", "  Checking SwarmUI processes...\n")
 
     swarm_log = ctk.CTkTextbox(
         swarm_card,
@@ -519,77 +594,77 @@ def build_processes(ctx):
     swarm_log.pack(fill="x", padx=10, pady=(0, 12))
 
     def _swarm_log(msg: str):
-        ts = _dt.datetime.now().strftime("%H:%M:%S")
-        swarm_log.configure(state="normal")
-        swarm_log.insert("end", f"[{ts}] {msg}\n")
-        swarm_log.see("end")
-        swarm_log.configure(state="disabled")
+        _append_log(swarm_log, msg)
+
+    def _fetch_swarmui():
+        procs = get_swarmui_processes()
+        api_ok = is_swarmui_api_responding(timeout=1.0)
+        return procs, api_ok
+
+    def _apply_swarmui(data, err):
+        if err is not None:
+            swarm_badge.configure(text=f"● Error: {err}", text_color=RED)
+            return
+        procs, api_ok = data
+        if api_ok:
+            badge_txt, badge_color = "● API Online", _GREEN
+        elif procs:
+            badge_txt, badge_color = "● Running (API not ready)", _AMBER
+        else:
+            badge_txt, badge_color = "● Offline", _DIMMED
+
+        swarm_badge.configure(text=badge_txt, text_color=badge_color)
+        btn_swarm_stop.configure(state="normal" if (procs or api_ok) else "disabled")
+        btn_swarm_start.configure(state="disabled" if (procs or api_ok) else "normal")
+
+        if not procs:
+            content = "  No SwarmUI processes found.\n"
+        else:
+            lines = []
+            for p in procs:
+                mem_str = f"{p['ram_mb']} MB RAM" if p["ram_mb"] else "—"
+                lines.append(
+                    f"  {p['type']:<22} PID: {p['pid']:<8} "
+                    f"CPU: {p['cpu_percent']:>5.1f}%   Mem: {mem_str:<10}  [{p['status']}]\n"
+                )
+            content = "".join(lines)
+        _set_textbox(swarm_txt, "swarmui", content)
 
     def _refresh_swarmui():
-        """Update the SwarmUI section. Called every 3 s from the background loop."""
-        if ctx.active_tab.get("key") != "processes":
-            return
-        try:
-            procs  = get_swarmui_processes()
-            api_ok = is_swarmui_api_responding()
-
-            if api_ok:
-                badge_txt   = "● API Online"
-                badge_color = _GREEN
-            elif procs:
-                badge_txt   = "● Running (API not ready)"
-                badge_color = _AMBER
-            else:
-                badge_txt   = "● Offline"
-                badge_color = _DIMMED
-
-            swarm_badge.configure(text=badge_txt, text_color=badge_color)
-            btn_swarm_stop.configure(state="normal" if (procs or api_ok) else "disabled")
-            btn_swarm_start.configure(state="disabled" if (procs or api_ok) else "normal")
-
-            swarm_txt.configure(state="normal")
-            swarm_txt.delete("1.0", "end")
-            if not procs:
-                swarm_txt.insert("end", "  No SwarmUI processes found.\n")
-            else:
-                for p in procs:
-                    mem_str = f"{p['ram_mb']} MB RAM" if p["ram_mb"] else "—"
-                    line = (
-                        f"  {p['type']:<22} PID: {p['pid']:<8} "
-                        f"CPU: {p['cpu_percent']:>5.1f}%   Mem: {mem_str:<10}  [{p['status']}]\n"
-                    )
-                    swarm_txt.insert("end", line)
-            swarm_txt.configure(state="disabled")
-        except Exception as e:
-            swarm_badge.configure(text=f"● Error: {e}", text_color=RED)
+        """Asynchronously refresh the SwarmUI section without blocking the UI thread."""
+        _run_async_section("swarmui", _fetch_swarmui, _apply_swarmui)
 
     def _on_swarm_stop():
         btn_swarm_stop.configure(state="disabled", text="Stopping...")
         _swarm_log("Sending stop signal to SwarmUI (taskkill + process scan)...")
+
         def _bg():
             try:
                 n = kill_swarmui_processes()
-                ctx.app.after(0, lambda: _swarm_log(
+                _schedule_ui(lambda: _swarm_log(
                     f"Done — {n} process(es) terminated. RAM freed." if n else "No SwarmUI processes were running."
                 ))
             except Exception as ex:
-                ctx.app.after(0, lambda: _swarm_log(f"Error: {ex}"))
-            ctx.app.after(0, lambda: btn_swarm_stop.configure(state="normal", text="⏹  Stop & Free RAM"))
-            ctx.app.after(0, _refresh_swarmui)
+                _schedule_ui(lambda e=ex: _swarm_log(f"Error: {e}"))
+            _schedule_ui(lambda: btn_swarm_stop.configure(state="normal", text="⏹  Stop & Free RAM"))
+            _refresh_swarmui()
+
         threading.Thread(target=_bg, daemon=True).start()
 
     def _on_swarm_start():
         btn_swarm_start.configure(state="disabled", text="Starting...")
         _swarm_log("Launching SwarmUI via Hecos image_gen launcher...")
+
         def _bg():
             try:
                 ok, msg = start_swarmui()
                 prefix = "✅" if ok else "❌"
-                ctx.app.after(0, lambda: _swarm_log(f"{prefix} {msg}"))
+                _schedule_ui(lambda m=f"{prefix} {msg}": _swarm_log(m))
             except Exception as ex:
-                ctx.app.after(0, lambda: _swarm_log(f"Error: {ex}"))
-            ctx.app.after(0, lambda: btn_swarm_start.configure(state="normal", text="▶  Start"))
-            ctx.app.after(3000, _refresh_swarmui)
+                _schedule_ui(lambda e=ex: _swarm_log(f"Error: {e}"))
+            _schedule_ui(lambda: btn_swarm_start.configure(state="normal", text="▶  Start"))
+            _schedule_delayed(3000, _refresh_swarmui)
+
         threading.Thread(target=_bg, daemon=True).start()
 
     btn_swarm_stop.configure(command=_on_swarm_stop)
@@ -632,10 +707,11 @@ def build_processes(ctx):
         fg_color=BG, text_color=TEXT,
         font=ctk.CTkFont("Consolas", size=13),
         wrap="none",
+        state="disabled",
     )
     textbox.pack(fill="both", expand=True)
+    _set_textbox(textbox, "hecos", "  Scanning Hecos processes...\n")
 
-    # Hecos log box
     log_frame = ctk.CTkFrame(hecos_card, fg_color=BG, corner_radius=6)
     log_frame.pack(fill="x", padx=10, pady=(5, 15))
 
@@ -644,72 +720,92 @@ def build_processes(ctx):
         height=80,
         fg_color=BG, text_color="#a3e4a3",
         font=ctk.CTkFont(family="Consolas", size=11),
-        wrap="word", state="normal",
+        wrap="word", state="disabled",
     )
     log_box.pack(fill="x", padx=4, pady=4)
 
     def _log(msg: str):
-        ts = _dt.datetime.now().strftime("%H:%M:%S")
-        log_box.configure(state="normal")
-        log_box.insert("end", f"[{ts}] {msg}\n")
-        log_box.see("end")
-        log_box.configure(state="disabled")
+        _append_log(log_box, msg)
 
     _log("Process Manager initialized.")
-    log_box.configure(state="disabled")
+
+    def _apply_hecos(procs, err):
+        if err is not None:
+            status_lbl.configure(text=f"Error scanning: {err}", text_color=RED)
+            return
+        status_lbl.configure(
+            text=f"Hecos Processes: {len(procs)}",
+            text_color=ACCENT,
+        )
+        if not procs:
+            content = "  No Hecos processes found.\n"
+        else:
+            lines = []
+            for p in procs:
+                cmd_short = p['cmd'].replace('\n', ' ')
+                if len(cmd_short) > 130:
+                    cmd_short = cmd_short[:127] + "..."
+                lines.append(f"  {p['type']:<20} PID: {p['pid']:<8} {cmd_short}\n")
+            content = "".join(lines)
+        _set_textbox(textbox, "hecos", content)
+
+    def _refresh_hecos():
+        _run_async_section("hecos", get_hecos_processes, _apply_hecos)
+
+    def _run_hecos_kill(label: str, kill_fn, action_msg: str, result_fmt: str):
+        btn_all.configure(state="disabled")
+        btn_dupes.configure(state="disabled")
+        _log(action_msg)
+
+        def _bg():
+            try:
+                killed = kill_fn()
+                _schedule_ui(lambda k=killed: _log(result_fmt.format(k)))
+            except Exception as ex:
+                _schedule_ui(lambda e=ex: _log(f"Error ({label}): {e}"))
+            finally:
+                def _finish():
+                    btn_all.configure(state="normal")
+                    btn_dupes.configure(state="normal")
+                _schedule_ui(_finish)
+                _refresh_hecos()
+                _refresh_tts()
+
+        threading.Thread(target=_bg, daemon=True).start()
 
     def on_kill_all():
-        _log("Executing Kill All command...")
-        killed = kill_all_hecos_processes()
-        _log(f"Result: Killed {killed} process(es).")
-        ctx.rebuild_tab("processes")
+        _run_hecos_kill(
+            "kill_all",
+            kill_all_hecos_processes,
+            "Executing Kill All command...",
+            "Result: Killed {} process(es).",
+        )
 
     def on_kill_dupes():
-        _log("Scanning for duplicate processes...")
-        killed = kill_duplicate_hecos_processes()
-        _log(f"Result: Killed {killed} duplicate process(es).")
-        ctx.rebuild_tab("processes")
+        _run_hecos_kill(
+            "kill_dupes",
+            kill_duplicate_hecos_processes,
+            "Scanning for duplicate processes...",
+            "Result: Killed {} duplicate process(es).",
+        )
 
     btn_dupes.configure(command=on_kill_dupes)
     btn_all.configure(command=on_kill_all)
 
-    def _refresh_hecos():
-        if ctx.active_tab.get("key") != "processes":
-            return
-        try:
-            procs = get_hecos_processes()
-            status_lbl.configure(
-                text=f"Hecos Processes: {len(procs)}",
-                text_color=ACCENT,
-            )
-            textbox.configure(state="normal")
-            textbox.delete("1.0", "end")
-            if not procs:
-                textbox.insert("end", "  No Hecos processes found.\n")
-            else:
-                for p in procs:
-                    cmd_short = p['cmd'].replace('\n', ' ')
-                    if len(cmd_short) > 130:
-                        cmd_short = cmd_short[:127] + "..."
-                    line = f"  {p['type']:<20} PID: {p['pid']:<8} {cmd_short}\n"
-                    textbox.insert("end", line)
-            textbox.configure(state="disabled")
-        except Exception as e:
-            status_lbl.configure(text=f"Error scanning: {e}", text_color=RED)
-
-    # ── Initial paint ─────────────────────────────────────────────────────────
+    # ── Initial async paint (non-blocking) ────────────────────────────────────
     _refresh_ollama()
     _refresh_tts()
     _refresh_swarmui()
     _refresh_hecos()
 
-    # ── Background refresh loop (every 3 s) ───────────────────────────────────
+    # ── Background refresh loop (every 3 s, fully asynchronous) ───────────────
     def _loop():
-        while ctx.active_tab.get("key") == "processes":
-            time.sleep(3)
-            if ctx.active_tab.get("key") == "processes":
-                ctx.app.after(0, _refresh_ollama)
-                ctx.app.after(0, _refresh_tts)
-                ctx.app.after(0, _refresh_hecos)
+        while not _stop_event.wait(3.0):
+            if not _tab_active_bg():
+                break
+            _refresh_ollama()
+            _refresh_tts()
+            _refresh_swarmui()
+            _refresh_hecos()
 
     threading.Thread(target=_loop, daemon=True).start()

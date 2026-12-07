@@ -72,6 +72,26 @@ def terminate_consoles():
 # ── Ollama Process Utilities ──────────────────────────────────────────────────
 
 _OLLAMA_PROCESS_NAMES = {"ollama.exe", "ollama_llama_server.exe", "ollama app.exe", "llama-server.exe", "llama-server"}
+_PROC_CACHE = {}
+
+
+def _get_cached_proc(proc):
+    """Return a cached psutil.Process for matched PIDs so cpu_percent(interval=None) stays accurate and fast."""
+    try:
+        pid = proc.pid
+        ctime = proc.create_time()
+        cached = _PROC_CACHE.get(pid)
+        if cached is not None and getattr(cached, "_hecos_ctime", None) == ctime:
+            return cached
+        proc._hecos_ctime = ctime
+        _PROC_CACHE[pid] = proc
+        if len(_PROC_CACHE) > 64:
+            for old_pid in list(_PROC_CACHE.keys()):
+                if old_pid != pid and not _PROC_CACHE[old_pid].is_running():
+                    _PROC_CACHE.pop(old_pid, None)
+    except Exception:
+        pass
+    return proc
 
 
 def _is_ollama_proc(proc) -> bool:
@@ -107,32 +127,47 @@ def get_ollama_processes():
     except ImportError:
         return []
 
-    # Query /api/ps for loaded model & GPU VRAM residency (fast 0.4s timeout)
-    loaded_vram_mb = 0
-    loaded_model_short = ""
-    try:
-        import json, urllib.request
-        req = urllib.request.Request("http://127.0.0.1:11434/api/ps", method="GET")
-        with urllib.request.urlopen(req, timeout=0.4) as resp:
-            ps_data = json.loads(resp.read().decode("utf-8", errors="replace"))
-            models = ps_data.get("models") or []
-            if models:
-                loaded_vram_mb = sum(round((m.get("size_vram") or 0) / (1024 * 1024)) for m in models)
-                mname = (models[0].get("name") or "").split("/")[-1]
-                loaded_model_short = mname[:24]
-    except Exception:
-        pass
-
-    results = []
-    for proc in psutil.process_iter(['pid', 'ppid', 'name', 'status', 'cpu_percent']):
+    matched = []
+    has_runner = False
+    # Iterate only pid+name first (~1ms on Windows vs ~1.9s when fetching status/cpu_percent for all processes).
+    for proc in psutil.process_iter(['pid', 'name']):
         try:
             name_lower = (proc.info.get('name') or '').lower()
             if name_lower not in _OLLAMA_PROCESS_NAMES:
                 continue
             if not _is_ollama_proc(proc):
                 continue
-
             is_runner = ('llama_server' in name_lower or 'llama-server' in name_lower)
+            if is_runner:
+                has_runner = True
+            matched.append((proc, name_lower, is_runner))
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+
+    if not matched:
+        return []
+
+    # Query /api/ps for loaded model & GPU VRAM residency only when a runner is present
+    loaded_vram_mb = 0
+    loaded_model_short = ""
+    if has_runner:
+        try:
+            import json, urllib.request
+            req = urllib.request.Request("http://127.0.0.1:11434/api/ps", method="GET")
+            with urllib.request.urlopen(req, timeout=0.4) as resp:
+                ps_data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                models = ps_data.get("models") or []
+                if models:
+                    loaded_vram_mb = sum(round((m.get("size_vram") or 0) / (1024 * 1024)) for m in models)
+                    mname = (models[0].get("name") or "").split("/")[-1]
+                    loaded_model_short = mname[:24]
+        except Exception:
+            pass
+
+    results = []
+    for proc, name_lower, is_runner in matched:
+        try:
+            cproc = _get_cached_proc(proc)
             if is_runner:
                 p_type = f"GPU Runner ({loaded_model_short})" if loaded_model_short else 'Ollama GPU Runner'
             elif 'ollama app' in name_lower:
@@ -140,29 +175,38 @@ def get_ollama_processes():
             else:
                 p_type = 'Ollama Server'
 
-            # Read RAM RSS (plus VRAM residency for active runner)
             vram_mb = 0
             try:
-                mem = proc.memory_info()
+                mem = cproc.memory_info()
                 rss_mb = round(mem.rss / (1024 * 1024))
                 vram_mb = loaded_vram_mb if (is_runner and loaded_vram_mb > 0 and rss_mb > 50) else rss_mb
             except Exception:
                 pass
+
+            try:
+                cpu_pct = round(cproc.cpu_percent(interval=None) or 0.0, 1)
+            except Exception:
+                cpu_pct = 0.0
+
+            try:
+                st = cproc.status()
+            except Exception:
+                st = 'unknown'
 
             results.append({
                 'pid':         proc.info['pid'],
                 'name':        proc.info.get('name', ''),
                 'type':        p_type,
                 'vram_mb':     vram_mb,
-                'cpu_percent': round(proc.info.get('cpu_percent') or 0.0, 1),
-                'status':      proc.info.get('status', 'unknown'),
+                'cpu_percent': cpu_pct,
+                'status':      st,
             })
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
     return results
 
 
-def is_ollama_api_responding(url: str = "http://127.0.0.1:11434", timeout: int = 2) -> bool:
+def is_ollama_api_responding(url: str = "http://127.0.0.1:11434", timeout: float = 1.0) -> bool:
     """Returns True if Ollama's HTTP API is actually responding (model can accept requests)."""
     try:
         import urllib.request
@@ -585,43 +629,58 @@ def get_swarmui_processes() -> list:
     """Return a list of dicts describing active SwarmUI / dotnet-SwarmUI processes."""
     import psutil
     results = []
-    for proc in psutil.process_iter(["pid", "name", "status", "cpu_percent"]):
+    # Iterate only pid+name first (~1ms on Windows vs ~0.7s when querying status/cpu_percent for all processes).
+    for proc in psutil.process_iter(["pid", "name"]):
         try:
             name_lower = (proc.info.get("name") or "").lower()
             if not any(n in name_lower for n in ("swarmui", "dotnet")):
                 continue
             if not _is_swarmui_proc(proc):
                 continue
+            cproc = _get_cached_proc(proc)
             p_type = "SwarmUI.exe" if "swarmui" in name_lower else "SwarmUI (dotnet)"
             ram_mb = 0
             try:
-                ram_mb = round(proc.memory_info().rss / (1024 * 1024))
+                ram_mb = round(cproc.memory_info().rss / (1024 * 1024))
             except Exception:
                 pass
+            try:
+                cpu_pct = round(cproc.cpu_percent(interval=None) or 0.0, 1)
+            except Exception:
+                cpu_pct = 0.0
+            try:
+                st = cproc.status()
+            except Exception:
+                st = "unknown"
             results.append({
                 "pid":         proc.info["pid"],
                 "name":        proc.info.get("name", ""),
                 "type":        p_type,
                 "ram_mb":      ram_mb,
-                "cpu_percent": round(proc.info.get("cpu_percent") or 0.0, 1),
-                "status":      proc.info.get("status", "unknown"),
+                "cpu_percent": cpu_pct,
+                "status":      st,
             })
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
     return results
 
 
-def is_swarmui_api_responding(url: str = "http://127.0.0.1:7801", timeout: int = 2) -> bool:
+def is_swarmui_api_responding(url: str = "http://127.0.0.1:7801", timeout: float = 1.0) -> bool:
     """Return True if SwarmUI's HTTP API is responding."""
+    import urllib.request
+    import urllib.error
     try:
-        import urllib.request
         req = urllib.request.Request(f"{url}/API/GetNewSession", method="POST",
                                      data=b"{}", headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return resp.status < 500
+    except urllib.error.HTTPError as he:
+        return he.code < 500
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return False
     except Exception:
         pass
-    # Fallback: simple TCP connect on port 7801
+    # Fallback: simple TCP connect only when HTTP parsing failed after TCP handshake
     try:
         import socket
         host = url.split("//")[-1].split(":")[0]
