@@ -28,12 +28,11 @@ except Exception as e:
 # --- Dependency pre-check with AUTO-INSTALL ---
 def _check_deps():
     PACKAGES = [
-        ("tomli_w",       "tomli-w"),
-        ("pystray",       "pystray"),
-        ("PIL",           "pillow"),
-        ("customtkinter", "customtkinter"),
-        ("psutil",        "psutil"),
-        ("yaml",          "pyyaml"),
+        ("tomli_w", "tomli-w"),
+        ("pystray", "pystray"),
+        ("PIL",     "pillow"),
+        ("psutil",  "psutil"),
+        ("yaml",    "pyyaml"),
     ]
     missing = []
     for mod, pkg in PACKAGES:
@@ -105,21 +104,33 @@ def _monitor_status(icon: "pystray.Icon"):
     was_online = False
     first_run = True
 
+    online = False
     while True:
         try:
             settings = load_settings()
 
             # ── Single source of truth for the icon: TCP port reachable ─────
-            # is_hecos_online() uses a 2s socket timeout; fast, no HTTP overhead.
-            # This matches exactly what refresh_ui() checks, so there is never a
-            # mismatch between the icon colour and the actual server state.
             from tray.network_utils import is_hecos_online as _is_online
             online = _is_online()
 
+            # Auto-start service immediately when offline (before slower CDP/UI checks)
+            if online:
+                attempted_start = True
+            elif settings.get("start_hecos_on_launch", True) and not attempted_start:
+                attempted_start = True
+                print("[TRAY] start_hecos_on_launch=True but offline — starting Hecos subprocess…")
+                threading.Thread(target=start_hecos, daemon=True).start()
+
             # ── Update cached CDP status so build_menu() never blocks ────────
             cdp_port = _get_cdp_port()
-            set_cdp_alive(is_ai_ready_browser_running(cdp_port))
+            cdp_alive = is_ai_ready_browser_running(cdp_port)
+            set_cdp_alive(cdp_alive)
             # ─────────────────────────────────────────────────────────────────
+
+            # Refresh icon/menu as early as possible on state change
+            if first_run or online != was_online:
+                refresh_ui(icon, online=online)
+                first_run = False
 
             # TRANSITION: Offline → Online
             if online and not was_online:
@@ -136,46 +147,31 @@ def _monitor_status(icon: "pystray.Icon"):
 
                 # Auto-launch Chrome in AI-Ready mode if setting is enabled
                 # MUST be launched FIRST so that if autoopen_webui is true, it opens inside this browser
-                if settings.get("auto_launch_chrome_for_ai", False) and not is_headless:
-                    cdp_port = _get_cdp_port()
-                    if not is_ai_ready_browser_running(cdp_port):
-                        time.sleep(0.5)
-                        from tray.network_utils import get_scheme
-                        startup_url = settings.get("browser_startup_url", "")
-                        if startup_url:
-                            real_scheme = get_scheme()
-                            if startup_url.startswith("http://") and real_scheme == "https":
-                                startup_url = startup_url.replace("http://", "https://", 1)
-                            elif startup_url.startswith("https://") and real_scheme == "http":
-                                startup_url = startup_url.replace("https://", "http://", 1)
-                        launch_ai_ready_browser(cdp_port=cdp_port, startup_url=startup_url)
-                        time.sleep(1.5)
+                launched_chrome = False
+                if settings.get("auto_launch_chrome_for_ai", False) and not is_headless and not cdp_alive:
+                    from tray.network_utils import get_scheme
+                    startup_url = settings.get("browser_startup_url", "")
+                    if startup_url:
+                        real_scheme = get_scheme()
+                        if startup_url.startswith("http://") and real_scheme == "https":
+                            startup_url = startup_url.replace("http://", "https://", 1)
+                        elif startup_url.startswith("https://") and real_scheme == "http":
+                            startup_url = startup_url.replace("https://", "http://", 1)
+                    launched_chrome = launch_ai_ready_browser(cdp_port=cdp_port, startup_url=startup_url)
 
                 # Auto-open/refresh WebUI
                 if settings.get("autoopen_webui", True) and not is_headless:
                     from tray.browser_manager import intelligent_open_webui
-                    time.sleep(1.0)
+                    if launched_chrome:
+                        time.sleep(0.8)
                     intelligent_open_webui(icon, None)
 
                 # Auto-open/refresh AI Browser (Headless/Integrated)
                 if settings.get("autoopen_ai_browser", False) and not is_headless:
                     from tray.browser_manager import intelligent_open_ai_browser
-                    time.sleep(1.5)
+                    if launched_chrome:
+                        time.sleep(0.8)
                     intelligent_open_ai_browser(icon, None)
-
-            # Auto-start service if the toggle says it should be running
-            # (use is_hecos_running() here — process check is enough for start logic)
-            if online or is_hecos_running():
-                attempted_start = True
-            if settings["start_hecos_on_launch"] and not is_hecos_running() and not attempted_start:
-                attempted_start = True
-                print("[TRAY] start_hecos_on_launch=True but offline — starting Hecos subprocess…")
-                threading.Thread(target=start_hecos, daemon=True).start()
-
-            # Refresh icon/menu only on state change (prevents flickering)
-            if first_run or online != was_online:
-                refresh_ui(icon)
-                first_run = False
 
             was_online = online
 
@@ -216,7 +212,8 @@ def run_tray():
     settings = load_settings()
     print(f"[TRAY] Settings loaded: {settings}")
 
-    online = is_hecos_running()
+    from tray.network_utils import is_hecos_online
+    online = is_hecos_online(timeout=0.1)
     icon_image = load_icon(online)
 
     icon = pystray.Icon(

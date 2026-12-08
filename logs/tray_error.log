@@ -4305,3 +4305,72 @@ Hello from Test Builder Plugin!
 [2026-12-07 10:16:37] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
 [2026-12-07 10:16:37] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
 [2026-12-07 10:16:37] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-07 10:58:15] [INFO] ============================================================
+[2026-12-07 10:58:15] [INFO] === TRAY SESSION STARTED ===
+[2026-12-07 10:58:15] [INFO] ============================================================
+[2026-12-07 10:58:15] [INFO]   Timestamp : 2026-12-07 10:58:15
+[2026-12-07 10:58:15] [INFO]   OS        : Windows 10 (10.0.26300)
+[2026-12-07 10:58:15] [INFO]   Machine   : AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+[2026-12-07 10:58:15] [INFO]   Python    : 3.11.18 (main, Nov 11 2026, 00:17:57) [MSC v.1944 64 bit (AMD64)]
+[2026-12-07 10:58:15] [INFO]   Executable: C:\Hecos-Tray\python_env\python.exe
+[2026-12-07 10:58:15] [INFO]   Tray root : C:\Hecos-Tray
+[2026-12-07 10:58:15] [INFO]   Log file  : C:\Hecos-Tray\logs\tray_error.log
+[2026-12-07 10:58:15] [INFO] ============================================================
+[2026-12-07 10:58:15] [STDOUT] tray _check_deps(): 0.0000s
+[2026-12-07 10:58:15] [STDOUT] is_ai_ready_browser_running(127.0.0.1, 0.3s): 0.315s (res=False)
+[2026-12-07 10:58:15] [STDOUT] is_hecos_online(): 0.000s (res=True)
+[2026-12-07 11:34:47] [STDOUT] [ORCHESTRATOR] Hecos process stopped by user (ran 4690.0s).
+[2026-12-07 11:34:47] [STDOUT] [ORCHESTRATOR] Hecos process stopped.
+[2026-12-07 11:34:47] [STDOUT] [ORCHESTRATOR] No process found on port 7070.
+[2026-12-07 11:34:54] [INFO] ============================================================
+[2026-12-07 11:34:54] [INFO] === TRAY SESSION STARTED ===
+[2026-12-07 11:34:54] [INFO] ============================================================
+[2026-12-07 11:34:54] [INFO]   Timestamp : 2026-12-07 11:34:54
+[2026-12-07 11:34:54] [INFO]   OS        : Windows 10 (10.0.26300)
+[2026-12-07 11:34:54] [INFO]   Machine   : AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+[2026-12-07 11:34:54] [INFO]   Python    : 3.11.18 (main, Nov 11 2026, 00:17:57) [MSC v.1944 64 bit (AMD64)]
+[2026-12-07 11:34:54] [INFO]   Executable: C:\Hecos-Tray\python_env\pythonw.exe
+[2026-12-07 11:34:54] [INFO]   Tray root : C:\Hecos-Tray
+[2026-12-07 11:34:54] [INFO]   Log file  : C:\Hecos-Tray\logs\tray_error.log
+[2026-12-07 11:34:54] [INFO] ============================================================
+[2026-12-07 11:34:55] [STDOUT] [TRAY] Settings loaded: {'start_hecos_on_launch': True, 'autoopen_webui': False, 'autoopen_ai_browser': False, 'auto_launch_chrome_for_ai': True, 'browser_startup_url': 'http://localhost:7070', 'browser_headless': False, 'show_technical_menu': True, 'use_daemon': True, 'full_color_logs': True, 'autoopen_dashboard': True, 'start_tray_on_os_boot': True, 'core_path': 'C:\\Hecos'}
+[2026-12-07 11:34:55] [STDOUT] [TRAY-PTT] pynput not installed. Global hotkeys via Tray App disabled.
+[2026-12-07 11:34:55] [STDOUT] [TRAY] Hecos tray icon started.
+[2026-12-07 11:34:56] [STDOUT] [TRAY] start_hecos_on_launch=True but offline — starting Hecos subprocess…
+[2026-12-07 11:34:56] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
+[2026-12-07 11:34:56] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
+[2026-12-07 11:34:56] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-08 05:28:16] [STDOUT] [ORCHESTRATOR] Hecos process ended with error (exit code 15) after 64399.8s.
+[2026-12-08 05:28:16] [STDOUT] [ORCHESTRATOR] Last boot trace output:
+--- BOOT TRACE ---
+File "logging\__init__.py", line 1501, in warning
+  File "logging\__init__.py", line 1634, in _log
+  File "logging\__init__.py", line 1644, in handle
+  File "logging\__init__.py", line 1706, in callHandlers
+  File "logging\__init__.py", line 978, in handle
+  File "logging\handlers.py", line 77, in emit
+Message: 'WEATHER_PRO'
+Arguments: ("Could not load autonomous config: No module named 'weather_pro_config'",)
+
+==================================================
+[2026-12-06 11:34:47] ORCHESTRATOR: Spawning Hecos backend...
+  Python: C:\Hecos\python_env\python.exe
+  Mode  : watchdog (hecos/monitor.py)
+==================================================
+
+==================================================
+[2026-12-07 10:16:37] ORCHESTRATOR: Spawning Hecos backend...
+  Python: C:\Hecos\python_env\python.exe
+  Mode  : watchdog (hecos/monitor.py)
+==================================================
+
+==================================================
+[2026-12-07 11:34:56] ORCHESTRATOR: Spawning Hecos backend...
+  Python: C:\Hecos\python_env\python.exe
+  Mode  : watchdog (hecos/monitor.py)
+==================================================
+
+==================================================
+[2026-12-08 05:28:16] RESTART TRIGGERED FROM TRAY
+==================================================
+--- END TRACE ---

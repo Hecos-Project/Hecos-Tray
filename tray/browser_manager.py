@@ -41,7 +41,7 @@ def _get_cdp_port() -> int:
 def is_ai_ready_browser_running(cdp_port: int = 9222) -> bool:
     """Check if Chrome/Edge is already listening on the CDP debug port."""
     try:
-        with socket.create_connection(("localhost", cdp_port), timeout=1):
+        with socket.create_connection(("127.0.0.1", cdp_port), timeout=0.3):
             return True
     except OSError:
         return False
@@ -172,7 +172,7 @@ def intelligent_open_webui(icon, item):
     if is_ai_ready_browser_running(cdp_port):
         try:
             # CDP has a simple JSON endpoint to list tabs
-            with urllib.request.urlopen(f"http://localhost:{cdp_port}/json/list", timeout=2) as response:
+            with urllib.request.urlopen(f"http://127.0.0.1:{cdp_port}/json/list", timeout=1.5) as response:
                 tabs = json.loads(response.read().decode())
                 for tab in tabs:
                     url = tab.get("url", "").lower()
@@ -181,13 +181,13 @@ def intelligent_open_webui(icon, item):
                         # Tab found! Request browser to 'activate' it (bring to front)
                         tab_id = tab.get("id")
                         if tab_id:
-                            urllib.request.urlopen(f"http://localhost:{cdp_port}/json/activate/{tab_id}", timeout=2).read()
+                            urllib.request.urlopen(f"http://127.0.0.1:{cdp_port}/json/activate/{tab_id}", timeout=1.5).read()
                         return # Exit, tab was found and activated
             # If we reach here, the CDP browser is running but the tab is not open.
             # We should open a new tab in the CDP browser instead of using webbrowser.open
-            req_url = f"http://localhost:{cdp_port}/json/new?{urllib.parse.quote(chat_url, safe=':/?&=')}"
+            req_url = f"http://127.0.0.1:{cdp_port}/json/new?{urllib.parse.quote(chat_url, safe=':/?&=')}"
             req = urllib.request.Request(req_url, method="PUT")
-            urllib.request.urlopen(req, timeout=2).read()
+            urllib.request.urlopen(req, timeout=1.5).read()
             return
 
         except Exception as e:

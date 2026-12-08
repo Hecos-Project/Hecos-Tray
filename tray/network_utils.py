@@ -32,10 +32,10 @@ def get_urls():
     base = f"{scheme}://localhost:{HECOS_PORT}"
     return f"{base}/chat", f"{base}/hecos/config/ui"
 
-def is_hecos_online():
+def is_hecos_online(timeout: float = 0.25):
     """Checks if the Hecos backend is responding on port 7070."""
     try:
-        with socket.create_connection(("127.0.0.1", HECOS_PORT), timeout=0.5):
+        with socket.create_connection(("127.0.0.1", HECOS_PORT), timeout=timeout):
             return True
     except OSError:
         return False

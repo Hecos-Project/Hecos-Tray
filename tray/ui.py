@@ -52,10 +52,11 @@ def load_icon(online: bool) -> "Image.Image":
     return img
 
 
-def refresh_ui(icon: "pystray.Icon"):
+def refresh_ui(icon: "pystray.Icon", online: bool = None):
     if not icon:
         return
-    online = is_hecos_online()
+    if online is None:
+        online = is_hecos_online()
     icon.icon = load_icon(online)
     icon.menu = build_menu([icon], online=online)
 
