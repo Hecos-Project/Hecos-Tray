@@ -19,7 +19,7 @@ def acquire_single_instance_lock(port: int = 54321):
         sys.exit(0)
 
 
-def set_windows_app_id(app_id: str = "hecos.tray.dashboard"):
+def set_windows_app_id(app_id: str = "Hecos.Tray.Dashboard.App"):
     """Set Windows AppUserModelID before any Tk/CTk instance is created."""
     if sys.platform != "win32":
         return
@@ -89,6 +89,136 @@ def apply_win32_icon(win, ico_path: str):
         pass
 
 
+def apply_win32_taskbar_identity(
+    win,
+    ico_path: str,
+    display_name: str = "Hecos Tray Dashboard",
+    app_id: str = "Hecos.Tray.Dashboard.App",
+) -> bool:
+    """
+    Set Windows Taskbar jump-list properties (IPropertyStore) on the top-level HWND
+    so right-clicking the taskbar button displays "Hecos Tray Dashboard" and the Hecos
+    icon instead of "Python" with the default Python icon (and Pin to taskbar
+    pins Hecos cleanly).
+    """
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class GUID(ctypes.Structure):
+            _fields_ = [
+                ("Data1", wintypes.DWORD),
+                ("Data2", wintypes.WORD),
+                ("Data3", wintypes.WORD),
+                ("Data4", ctypes.c_ubyte * 8),
+            ]
+
+            @classmethod
+            def from_string(cls, s: str):
+                import uuid
+                u = uuid.UUID(s)
+                g = cls()
+                g.Data1 = u.time_low
+                g.Data2 = u.time_mid
+                g.Data3 = u.time_hi_version
+                g.Data4 = (ctypes.c_ubyte * 8)(*u.bytes[8:])
+                return g
+
+        class PROPERTYKEY(ctypes.Structure):
+            _fields_ = [("fmtid", GUID), ("pid", wintypes.DWORD)]
+
+        class PROPVARIANT(ctypes.Structure):
+            _fields_ = [
+                ("vt", wintypes.WORD),
+                ("wReserved1", wintypes.WORD),
+                ("wReserved2", wintypes.WORD),
+                ("wReserved3", wintypes.WORD),
+                ("pwszVal", wintypes.LPWSTR),
+                ("pad", ctypes.c_void_p),
+            ]
+
+        VT_LPWSTR = 31
+        IID_IPropertyStore = GUID.from_string("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")
+        FMTID_AUM = GUID.from_string("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3")
+        PKEY_AUM_RELAUNCH_CMD = PROPERTYKEY(FMTID_AUM, 2)
+        PKEY_AUM_RELAUNCH_ICON = PROPERTYKEY(FMTID_AUM, 3)
+        PKEY_AUM_RELAUNCH_NAME = PROPERTYKEY(FMTID_AUM, 4)
+        PKEY_AUM_ID = PROPERTYKEY(FMTID_AUM, 5)
+
+        win.update_idletasks()
+        hwnd = 0
+        try:
+            hwnd = int(win.wm_frame(), 16)
+        except Exception:
+            pass
+        if not hwnd:
+            user32 = ctypes.windll.user32
+            child = int(win.winfo_id())
+            hwnd = user32.GetParent(child) or child
+        if not hwnd:
+            return False
+
+        shell32 = ctypes.windll.shell32
+        shell32.SHGetPropertyStoreForWindow.argtypes = [
+            wintypes.HWND,
+            ctypes.POINTER(GUID),
+            ctypes.POINTER(ctypes.c_void_p),
+        ]
+        shell32.SHGetPropertyStoreForWindow.restype = ctypes.c_long
+
+        store_ptr = ctypes.c_void_p()
+        hr = shell32.SHGetPropertyStoreForWindow(
+            wintypes.HWND(hwnd),
+            ctypes.byref(IID_IPropertyStore),
+            ctypes.byref(store_ptr),
+        )
+        if hr != 0 or not store_ptr.value:
+            return False
+
+        # COM vtable layout for IPropertyStore:
+        # 0: QueryInterface, 1: AddRef, 2: Release,
+        # 3: GetCount, 4: GetAt, 5: GetValue, 6: SetValue, 7: Commit
+        vtable = ctypes.cast(store_ptr, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p))).contents
+        SetValueProto = ctypes.WINFUNCTYPE(
+            ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(PROPERTYKEY), ctypes.POINTER(PROPVARIANT)
+        )
+        CommitProto = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p)
+        ReleaseProto = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)
+
+        set_value = SetValueProto(vtable[6])
+        commit = CommitProto(vtable[7])
+        release = ReleaseProto(vtable[2])
+
+        tray_root = os.path.abspath(os.path.join(_TRAY_DIR, ".."))
+        relaunch_cmd = (
+            f'"{sys.executable}" -c "import sys; sys.path.insert(0, r\'{tray_root}\'); '
+            f'import runpy; runpy.run_module(\'tray.control_center\', run_name=\'__main__\')"'
+        )
+        icon_resource = f"{os.path.abspath(ico_path)},0" if ico_path and os.path.exists(ico_path) else ""
+
+        def _set_str(pkey, value: str):
+            pv = PROPVARIANT()
+            pv.vt = VT_LPWSTR
+            pv.pwszVal = value
+            return set_value(store_ptr, ctypes.byref(pkey), ctypes.byref(pv))
+
+        hrs = [
+            _set_str(PKEY_AUM_ID, app_id),
+            _set_str(PKEY_AUM_RELAUNCH_CMD, relaunch_cmd),
+            _set_str(PKEY_AUM_RELAUNCH_NAME, display_name),
+        ]
+        if icon_resource:
+            hrs.append(_set_str(PKEY_AUM_RELAUNCH_ICON, icon_resource))
+        hrs.append(commit(store_ptr))
+        release(store_ptr)
+        return all(h == 0 for h in hrs)
+    except Exception as e:
+        print(f"[Taskbar] apply_win32_taskbar_identity error: {e}")
+        return False
+
+
 def show_splash(app, logo_path: str):
     """Create and display the centered splash Toplevel; return [splash_or_None]."""
     splash_ref = [None]
@@ -108,7 +238,7 @@ def show_splash(app, logo_path: str):
             pass
         tk.Label(
             splash,
-            text="Loading Hecos Dashboard...",
+            text="Loading Hecos Tray Dashboard...",
             fg="#00b4d8",
             bg="#111318",
             font=("Helvetica", 11, "bold"),

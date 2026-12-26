@@ -26,6 +26,7 @@ from tray.dashboard.window_lifecycle import (
     acquire_single_instance_lock,
     apply_app_icons,
     apply_win32_icon,
+    apply_win32_taskbar_identity,
     destroy_splash,
     get_logo_and_ico_paths,
     read_tray_version,
@@ -187,6 +188,7 @@ def run_dashboard():
     app.resizable(True, True)
 
     apply_app_icons(app, logo_path, ico_path)
+    apply_win32_taskbar_identity(app, ico_path, display_name="Hecos Tray Dashboard")
     splash_ref = show_splash(app, logo_path)
     apply_theme()
 
@@ -248,11 +250,12 @@ def run_dashboard():
 
     def _reveal_main_window():
         destroy_splash(splash_ref)
+        apply_win32_taskbar_identity(app, ico_path, display_name="Hecos Tray Dashboard")
         app.deiconify()
         apply_win32_icon(app, ico_path)
 
     app.after(300, _reveal_main_window)
-    app.after(600, lambda: apply_win32_icon(app, ico_path))
+    app.after(600, lambda: (apply_win32_icon(app, ico_path), apply_win32_taskbar_identity(app, ico_path, display_name="Hecos Tray Dashboard")))
 
     try:
         app.mainloop()
