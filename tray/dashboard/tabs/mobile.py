@@ -335,6 +335,96 @@ def build_mobile(ctx):
 
     recheck_btn.configure(command=_start_all_checks)
 
+    # ── Read-only Security Status Card (configured in Central Hub) ────────
+    sec_card = ctk.CTkFrame(sc, fg_color=CARD, corner_radius=12, border_width=1, border_color=BORDER)
+    sec_card.pack(fill="x", pady=(10, 6))
+
+    sec_hdr = ctk.CTkFrame(sec_card, fg_color="transparent")
+    sec_hdr.pack(fill="x", padx=14, pady=(12, 6))
+
+    ctk.CTkLabel(
+        sec_hdr,
+        text="🛡  Security Status (Read-Only)",
+        fg_color="transparent",
+        font=ctk.CTkFont(size=12, weight="bold"),
+        text_color=TEXT,
+    ).pack(side="left")
+
+    def _open_hub_security():
+        import webbrowser
+        url = f"{get_scheme()}://127.0.0.1:{HECOS_PORT}/hecos/config/ui#web_server"
+        webbrowser.open(url)
+
+    sec_rows_frame = ctk.CTkFrame(sec_card, fg_color="transparent")
+    sec_rows_frame.pack(fill="x", padx=14, pady=(0, 8))
+
+    def _read_webui_security():
+        try:
+            import yaml
+            from tray.config import PLUGINS_YAML
+            with open(PLUGINS_YAML, "r", encoding="utf-8") as f:
+                data = yaml.safe_load(f) or {}
+            return (data.get("plugins", {}) or {}).get("WEB_UI", {}) or {}
+        except Exception:
+            return {}
+
+    def _render_security_status():
+        for w in sec_rows_frame.winfo_children():
+            w.destroy()
+        wui = _read_webui_security()
+        items = [
+            ("HTTPS / TLS", bool(wui.get("https_enabled", False)), "ON (encrypted)", "OFF (HTTP only)", GREEN, AMBER),
+            ("Single-Window (per device)", bool(wui.get("single_window_mode", True)), "ON", "OFF", GREEN, AMBER),
+            ("Strict Backup Auth", bool(wui.get("strict_internal_backup_auth", True)), "ON", "OFF (bypass risk)", GREEN, RED),
+            ("Media & Folder Auth", bool(wui.get("require_auth_media_endpoints", True)), "ON", "OFF (open)", GREEN, RED),
+            ("Login Rate Limit", bool(wui.get("login_rate_limit_enabled", True)), "ON (5/5m)", "OFF", GREEN, AMBER),
+            ("Trust Proxy Headers", bool(wui.get("trust_proxy_headers", False)), "ON (proxy mode)", "OFF (direct)", ACCENT, MUTED),
+        ]
+        for label, enabled, on_txt, off_txt, on_col, off_col in items:
+            row = ctk.CTkFrame(sec_rows_frame, fg_color=SURFACE, corner_radius=7)
+            row.pack(fill="x", pady=2)
+            ctk.CTkLabel(
+                row, text=label, fg_color="transparent",
+                font=ctk.CTkFont(size=10), text_color=TEXT, anchor="w",
+            ).pack(side="left", padx=10, pady=5)
+            ctk.CTkLabel(
+                row,
+                text=(f"● {on_txt}" if enabled else f"○ {off_txt}"),
+                fg_color="transparent",
+                font=ctk.CTkFont(size=10, weight="bold"),
+                text_color=(on_col if enabled else off_col),
+                anchor="e",
+            ).pack(side="right", padx=10, pady=5)
+
+    sec_refresh_btn = ctk.CTkButton(
+        sec_hdr, text="↻", width=28, height=24,
+        fg_color=SURFACE, hover_color=BORDER, text_color=TEXT,
+        corner_radius=6, font=ctk.CTkFont(size=12),
+        command=_render_security_status,
+    )
+    sec_refresh_btn.pack(side="right")
+
+    sec_footer = ctk.CTkFrame(sec_card, fg_color="transparent")
+    sec_footer.pack(fill="x", padx=14, pady=(0, 12))
+
+    ctk.CTkLabel(
+        sec_footer,
+        text="Single source of truth: edit these toggles in Central Hub → Web Server.",
+        fg_color="transparent",
+        font=ctk.CTkFont(size=9), text_color=MUTED, anchor="w",
+    ).pack(side="left", fill="x", expand=True)
+
+    ctk.CTkButton(
+        sec_footer,
+        text="Configure in Hub →",
+        width=130, height=26,
+        fg_color=ACCENT, hover_color="#0ea5e9", text_color="#000000",
+        corner_radius=7, font=ctk.CTkFont(size=10, weight="bold"),
+        command=_open_hub_security,
+    ).pack(side="right", padx=(8, 0))
+
+    _render_security_status()
+
     # ── Initial state: select LAN row + start background checks ──────────
     _select_row("lan")
     _start_all_checks()

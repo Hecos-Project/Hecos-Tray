@@ -5096,3 +5096,81 @@ AssertionError: Missing system_utils exports: ['is_hecos_running', 'kill_hecos_p
 [2026-12-26 05:45:34] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
 [2026-12-26 05:45:34] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
 [2026-12-26 05:45:34] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-26 06:44:31] [STDOUT] [ORCHESTRATOR] Hecos process stopped by user (ran 3537.2s).
+[2026-12-26 06:44:31] [STDOUT] [ORCHESTRATOR] Hecos process stopped.
+[2026-12-26 06:44:32] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
+[2026-12-26 06:44:32] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
+[2026-12-26 06:44:32] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-26 06:44:59] [STDOUT] [ORCHESTRATOR] Hecos process ended with error (exit code 15) after 27.1s.
+[2026-12-26 06:44:59] [STDOUT] [ORCHESTRATOR] Last boot trace output:
+--- BOOT TRACE ---
+[MONITOR] Please close the existing instance before starting a new one.
+
+==================================================
+[2026-12-26 05:38:28] ORCHESTRATOR: Spawning Hecos backend...
+  Python: C:\Hecos\python_env\python.exe
+  Mode  : watchdog (hecos/monitor.py)
+==================================================
+
+==================================================
+[2026-12-26 05:45:34] ORCHESTRATOR: Spawning Hecos backend...
+  Python: C:\Hecos\python_env\python.exe
+  Mode  : watchdog (hecos/monitor.py)
+==================================================
+[ WARN:0@0.599] global cap.cpp:480 cv::VideoCapture::open VIDEOIO(DSHOW): backend is generally available but can't be used to capture by index
+[ WARN:0@0.607] global cap.cpp:480 cv::VideoCapture::open VIDEOIO(DSHOW): backend is generally available but can't be used to capture by index
+[ WARN:0@0.589] global cap.cpp:480 cv::VideoCapture::open VIDEOIO(DSHOW): backend is generally available but can't be used to capture by index
+
+==================================================
+[2026-12-26 06:44:31] RESTART TRIGGERED FROM TRAY
+==================================================
+
+==================================================
+[2026-12-26 06:44:32] ORCHESTRATOR: Spawning Hecos backend...
+  Python: C:\Hecos\python_env\python.exe
+  Mode  : watchdog (hecos/monitor.py)
+==================================================
+
+==================================================
+[2026-12-26 06:44:59] RESTART TRIGGERED FROM TRAY
+==================================================
+--- END TRACE ---
+[2026-12-26 06:47:53] [STDOUT] [ORCHESTRATOR] Hecos process stopped.
+[2026-12-26 06:47:54] [STDOUT] [ORCHESTRATOR] Killed process 24448 on port 7070.
+[2026-12-26 06:47:55] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
+[2026-12-26 06:47:55] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
+[2026-12-26 06:47:55] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-26 06:57:53] [STDOUT] [ORCHESTRATOR] Hecos process ended with error (exit code 15) after 598.3s.
+[2026-12-26 06:57:53] [STDOUT] [ORCHESTRATOR] Last boot trace output:
+--- BOOT TRACE ---
+==================================================
+[2026-12-26 06:44:32] ORCHESTRATOR: Spawning Hecos backend...
+  Python: C:\Hecos\python_env\python.exe
+  Mode  : watchdog (hecos/monitor.py)
+==================================================
+
+==================================================
+[2026-12-26 06:44:59] RESTART TRIGGERED FROM TRAY
+==================================================
+
+==================================================
+[2026-12-26 06:45:01] ORCHESTRATOR: Spawning Hecos backend...
+  Python: C:\Hecos\python_env\python.exe
+  Mode  : watchdog (hecos/monitor.py)
+==================================================
+
+==================================================
+[2026-12-26 06:47:53] RESTART TRIGGERED FROM TRAY
+==================================================
+
+==================================================
+[2026-12-26 06:47:55] ORCHESTRATOR: Spawning Hecos backend...
+  Python: C:\Hecos\python_env\python.exe
+  Mode  : watchdog (hecos/monitor.py)
+==================================================
+[ WARN:0@0.562] global cap.cpp:480 cv::VideoCapture::open VIDEOIO(DSHOW): backend is generally available but can't be used to capture by index
+
+==================================================
+[2026-12-26 06:57:53] RESTART TRIGGERED FROM TRAY
+==================================================
+--- END TRACE ---
