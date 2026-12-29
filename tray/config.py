@@ -45,7 +45,15 @@ STATUS_POLL_INTERVAL = 3  # seconds
 LOGO_PATH           = os.path.abspath(os.path.join(_TRAY_DIR, "..", "assets", "Hecos_Logo_SQR_NBG_LogoOnly_Mask_001.ico"))
 VERSION_FILE        = os.path.join(_ROOT, "hecos", "core", "version")
 SYSTEM_YAML         = os.path.join(_ROOT, "hecos", "config", "data", "system.yaml")
-PLUGINS_YAML        = os.path.join(_ROOT, "hecos", "config", "data", "plugins.yaml")
+def _resolve_builtin_modules_yaml(root: str) -> str:
+    data_dir = os.path.join(root, "hecos", "config", "data")
+    bm = os.path.join(data_dir, "builtin_modules.yaml")
+    legacy = os.path.join(data_dir, "plugins.yaml")
+    if os.path.exists(bm) or not os.path.exists(legacy):
+        return bm
+    return legacy
+
+PLUGINS_YAML        = _resolve_builtin_modules_yaml(_ROOT)
 
 
 # ─────────────────────────────────────────────────────────────
@@ -135,7 +143,7 @@ def set_core_path(new_path: str):
     _ROOT = norm
     VERSION_FILE = os.path.join(_ROOT, "hecos", "core", "version")
     SYSTEM_YAML = os.path.join(_ROOT, "hecos", "config", "data", "system.yaml")
-    PLUGINS_YAML = os.path.join(_ROOT, "hecos", "config", "data", "plugins.yaml")
+    PLUGINS_YAML = _resolve_builtin_modules_yaml(_ROOT)
 
     settings = load_settings()
     settings["core_path"] = norm
@@ -147,7 +155,7 @@ def set_core_path(new_path: str):
 
 
 # ─────────────────────────────────────────────────────────────
-#  WebUI config  (reads / writes plugins.yaml  WEB_UI section)
+#  WebUI config  (reads / writes builtin_modules.yaml  WEB_UI section)
 # ─────────────────────────────────────────────────────────────
 _WEBUI_DEFAULTS = {
     "port":             7070,
@@ -183,6 +191,6 @@ def save_webui_config(cfg: dict):
         for k, v in cfg.items():
             data["plugins"]["WEB_UI"][k] = v
         with open(PLUGINS_YAML, "w", encoding="utf-8") as f:
-            yaml.dump(data, f, default_flow_style=False, allow_unicode=True)
+            yaml.dump(data, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
     except Exception as e:
         print(f"[TRAY] Could not save WebUI config: {e}")

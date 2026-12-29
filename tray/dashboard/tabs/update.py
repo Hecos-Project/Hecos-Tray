@@ -1,5 +1,6 @@
 import datetime as _dt
 import os
+import sys
 import threading
 
 import customtkinter as ctk
@@ -44,7 +45,7 @@ def build_update(ctx):
 
     core_ok = _is_core_installed()
 
-    build_update_sources_section(container, ctx, _card)
+    src_var = build_update_sources_section(container, ctx, _card)
 
     # ══════════════════════════════════════════════════════════════════════════
     # SECTION 2 — Core Installation & Updates
@@ -113,7 +114,7 @@ def build_update(ctx):
             success = install_core_from_scratch(prog, stat)
             prog_bar.pack_forget()
             if success:
-                install_card.after(0, lambda: ctx.switch_tab_fn("update"))
+                install_card.after(0, lambda: ctx.rebuild_tab("update"))
             else:
                 dl_btn.configure(state="normal", text="\U0001f4e5 Download Core" if not core_ok else "Download")
                 if setup_btn: setup_btn.configure(state="disabled" if not core_ok else "normal")
@@ -196,4 +197,4 @@ def build_update(ctx):
 
 
     build_env_inspector_section(container, _card)
-    build_uninstall_section(container, _card)
+    build_uninstall_section(container, _card, core_ok=core_ok)

@@ -122,6 +122,7 @@ def build_processes(ctx):
         "run_async_section": _run_async_section,
         "set_textbox": _set_textbox,
         "append_log": _append_log,
+        "refresh_hecos": lambda: _refresh_hecos(),
     }
     _refresh_ollama = build_ollama_section(outer, ui)
     _refresh_tts = build_tts_section(outer, ui)

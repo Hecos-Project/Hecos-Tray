@@ -20,7 +20,7 @@ def get_cdp_alive() -> bool:
 # ──────────────────────────────────────────────────────────────────────────────
 
 def _get_cdp_port() -> int:
-    """Read the CDP port from plugins.yaml or system.yaml (fallback 9222)."""
+    """Read the CDP port from builtin_modules.yaml or system.yaml (fallback 9222)."""
     for yaml_path in [PLUGINS_YAML, SYSTEM_YAML]:
         if not os.path.exists(yaml_path):
             continue

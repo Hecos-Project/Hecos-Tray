@@ -12,7 +12,7 @@ def build_webui(ctx):
     ctx.append_widget(sc)
 
     title(ctx, sc, "Web UI Configuration")
-    subtitle(ctx, sc, "Read and write the WebUI server settings. Changes are saved to plugins.yaml and require a Hecos restart.")
+    subtitle(ctx, sc, "Read and write the WebUI server settings. Changes are saved to builtin_modules.yaml and require a Hecos restart.")
 
     cfg = get_webui_config()
 

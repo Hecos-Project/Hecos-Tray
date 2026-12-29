@@ -6,7 +6,7 @@ import json
 from tray.config import SYSTEM_YAML, PLUGINS_YAML, HECOS_PORT
 
 def get_scheme() -> str:
-    # Priority: plugins.yaml (modular), then system.yaml (monolithic/legacy)
+    # Priority: builtin_modules.yaml (modular), then system.yaml (legacy)
     for yaml_path in [PLUGINS_YAML, SYSTEM_YAML]:
         if not os.path.exists(yaml_path):
             continue

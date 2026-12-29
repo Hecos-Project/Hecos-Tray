@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "hecos-tray"
-version = "1.5.4"
+version = "1.6.4"
 description = "Hecos Standalone Tray Launcher & Dashboard"
 
 # These are the ONLY packages needed to run the Tray standalone.

@@ -127,10 +127,10 @@ class LogController:
             segments = parse_log_lines(tail, full_color=self.full_color[0])
             self.ctx.app.after(0, self._full_reload_on_main, segments, len(filtered_lines), len(tail))
         except Exception as ex:
-            def _show_error():
+            def _show_error(err=ex):
                 self.log_text.configure(state="normal")
                 self.log_text.delete("1.0", "end")
-                self.log_text.insert("end", f"Error reading log: {ex}")
+                self.log_text.insert("end", f"Error reading log: {err}")
                 self.log_text.configure(state="disabled")
             self.ctx.app.after(0, _show_error)
 

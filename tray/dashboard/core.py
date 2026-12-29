@@ -10,6 +10,7 @@ import customtkinter as ctk
 from tray.browser_manager import intelligent_open_webui
 from tray.config import _ROOT
 from tray.dashboard.context import DashboardContext
+from tray.dashboard.icons import get_fa_icon
 from tray.dashboard.keyboard import KeyboardNavigator
 from tray.dashboard.tabs.about import build_about
 from tray.dashboard.tabs.browser import build_browser
@@ -38,16 +39,16 @@ from tray.system_utils import get_named_executable, play_beep
 _proc = None
 
 NAV_ITEMS = [
-    ("status",    "◉  Status"),
-    ("settings",  "⚙  Settings"),
-    ("webui",     "🖥  Web UI"),
-    ("browser",   "🌐  Browser"),
-    ("mobile",    "📱  Remote Access"),
-    ("logs",      "📋  Live Logs"),
-    ("processes", "🛠  Processes"),
-    ("update",    "📦  Install"),
-    ("guide",     "📖  Guide & Help"),
-    ("about",     "ℹ  About"),
+    ("status",    "Status",        "circle-dot"),
+    ("settings",  "Settings",      "gear"),
+    ("webui",     "Web UI",        "desktop"),
+    ("browser",   "Browser",       "globe"),
+    ("mobile",    "Remote Access", "mobile-screen"),
+    ("logs",      "Live Logs",     "scroll"),
+    ("processes", "Processes",     "screwdriver-wrench"),
+    ("update",    "Install",       "box-open"),
+    ("guide",     "Guide & Help",  "book-open"),
+    ("about",     "About",         "circle-info"),
 ]
 
 
@@ -132,10 +133,13 @@ def _build_sidebar_chrome(sidebar, switch_tab_fn):
     nav_btns = {}
     nav_area = ctk.CTkFrame(sidebar, fg_color="transparent", corner_radius=0)
     nav_area.pack(fill="both", expand=True, padx=4)
-    for key, label in NAV_ITEMS:
+    for key, label, icon_name in NAV_ITEMS:
+        icon_img = get_fa_icon(icon_name, size=15, color=TEXT)
         btn = ctk.CTkButton(
             nav_area,
-            text=label,
+            text=f"  {label}" if icon_img else label,
+            image=icon_img,
+            compound="left",
             anchor="w",
             fg_color="transparent",
             text_color=TEXT,
@@ -145,7 +149,7 @@ def _build_sidebar_chrome(sidebar, switch_tab_fn):
             command=lambda k=key: switch_tab_fn(k),
         )
         btn.pack(fill="x", pady=2, ipady=4)
-        nav_btns[key] = btn
+        nav_btns[key] = (btn, icon_name)
 
     bottom = ctk.CTkFrame(sidebar, fg_color="transparent")
     bottom.pack(fill="x", padx=8, pady=(0, 12))
@@ -213,11 +217,12 @@ def run_dashboard():
         content_widgets.clear()
 
     def _highlight(active_key):
-        for k, btn in nav_btns.items():
+        for k, entry in nav_btns.items():
+            btn, icon_name = entry
             if k == active_key:
-                btn.configure(fg_color=ACCENT2, text_color="#ffffff")
+                btn.configure(fg_color=ACCENT2, text_color="#ffffff", image=get_fa_icon(icon_name, size=15, color="#ffffff"))
             else:
-                btn.configure(fg_color="transparent", text_color=TEXT)
+                btn.configure(fg_color="transparent", text_color=TEXT, image=get_fa_icon(icon_name, size=15, color=TEXT))
 
     tab_builders = {}
 

@@ -5174,3 +5174,120 @@ AssertionError: Missing system_utils exports: ['is_hecos_running', 'kill_hecos_p
 [2026-12-26 06:57:53] RESTART TRIGGERED FROM TRAY
 ==================================================
 --- END TRACE ---
+[2026-12-26 17:03:39] [INFO] ============================================================
+[2026-12-26 17:03:39] [INFO] === TRAY SESSION STARTED ===
+[2026-12-26 17:03:39] [INFO] ============================================================
+[2026-12-26 17:03:39] [INFO]   Timestamp : 2026-12-26 17:03:39
+[2026-12-26 17:03:39] [INFO]   OS        : Windows 10 (10.0.26300)
+[2026-12-26 17:03:39] [INFO]   Machine   : AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+[2026-12-26 17:03:39] [INFO]   Python    : 3.11.18 (main, Nov 11 2026, 00:17:57) [MSC v.1944 64 bit (AMD64)]
+[2026-12-26 17:03:39] [INFO]   Executable: C:\Hecos-Tray\python_env\pythonw.exe
+[2026-12-26 17:03:39] [INFO]   Tray root : C:\Hecos-Tray
+[2026-12-26 17:03:39] [INFO]   Log file  : C:\Hecos-Tray\logs\tray_error.log
+[2026-12-26 17:03:39] [INFO] ============================================================
+[2026-12-26 17:03:39] [STDOUT] [TRAY] Settings loaded: {'start_hecos_on_launch': True, 'autoopen_webui': False, 'autoopen_ai_browser': False, 'auto_launch_chrome_for_ai': True, 'browser_startup_url': 'http://localhost:7070', 'browser_headless': False, 'show_technical_menu': True, 'use_daemon': True, 'full_color_logs': True, 'autoopen_dashboard': True, 'start_tray_on_os_boot': True, 'core_path': 'C:\\Hecos'}
+[2026-12-26 17:03:40] [STDOUT] [TRAY-PTT] pynput not installed. Global hotkeys via Tray App disabled.
+[2026-12-26 17:03:40] [STDOUT] [TRAY] Hecos tray icon started.
+[2026-12-26 17:03:40] [STDOUT] [TRAY] start_hecos_on_launch=True but offline — starting Hecos subprocess…
+[2026-12-26 17:03:40] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
+[2026-12-26 17:03:40] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
+[2026-12-26 17:03:40] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-27 15:32:23] [STDOUT] [ORCHESTRATOR] Hecos process stopped by user (ran 80923.2s).
+[2026-12-27 15:32:24] [STDOUT] [ORCHESTRATOR] Hecos process stopped.
+[2026-12-27 15:32:31] [STDOUT] [ORCHESTRATOR] No process found on port 7070.
+[2026-12-27 15:32:32] [STDOUT] [ORCHESTRATOR] No process found on port 7070.
+[2026-12-28 05:03:48] [INFO] ============================================================
+[2026-12-28 05:03:48] [INFO] === TRAY SESSION STARTED ===
+[2026-12-28 05:03:48] [INFO] ============================================================
+[2026-12-28 05:03:48] [INFO]   Timestamp : 2026-12-28 05:03:48
+[2026-12-28 05:03:49] [INFO]   OS        : Windows 10 (10.0.26300)
+[2026-12-28 05:03:49] [INFO]   Machine   : AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+[2026-12-28 05:03:49] [INFO]   Python    : 3.11.18 (main, Nov 11 2026, 00:17:57) [MSC v.1944 64 bit (AMD64)]
+[2026-12-28 05:03:49] [INFO]   Executable: C:\Hecos-Tray\python_env\pythonw.exe
+[2026-12-28 05:03:49] [INFO]   Tray root : C:\Hecos-Tray
+[2026-12-28 05:03:49] [INFO]   Log file  : C:\Hecos-Tray\logs\tray_error.log
+[2026-12-28 05:03:49] [INFO] ============================================================
+[2026-12-28 05:03:49] [STDOUT] [TRAY] Settings loaded: {'start_hecos_on_launch': True, 'autoopen_webui': False, 'autoopen_ai_browser': False, 'auto_launch_chrome_for_ai': True, 'browser_startup_url': 'http://localhost:7070', 'browser_headless': False, 'show_technical_menu': True, 'use_daemon': True, 'full_color_logs': True, 'autoopen_dashboard': True, 'start_tray_on_os_boot': True, 'core_path': 'C:\\Hecos'}
+[2026-12-28 05:03:50] [STDOUT] [TRAY-PTT] pynput not installed. Global hotkeys via Tray App disabled.
+[2026-12-28 05:03:50] [STDOUT] [TRAY] Hecos tray icon started.
+[2026-12-28 05:03:50] [STDOUT] [TRAY] start_hecos_on_launch=True but offline — starting Hecos subprocess…
+[2026-12-28 05:03:50] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
+[2026-12-28 05:03:50] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
+[2026-12-28 05:03:50] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-28 05:37:43] [STDOUT] [ORCHESTRATOR] Hecos process stopped by user (ran 2033.0s).
+[2026-12-28 05:37:43] [STDOUT] [ORCHESTRATOR] Hecos process stopped.
+[2026-12-28 05:50:48] [STDOUT] [ORCHESTRATOR] No process found on port 7070.
+[2026-12-28 05:50:49] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
+[2026-12-28 05:50:49] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
+[2026-12-28 05:50:49] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-28 11:39:04] [STDOUT] [ORCHESTRATOR] Hecos process stopped by user (ran 20894.6s).
+[2026-12-28 11:39:04] [STDOUT] [ORCHESTRATOR] Hecos process stopped.
+[2026-12-28 11:40:38] [STDOUT] [ORCHESTRATOR] Killed process 29584 on port 7070.
+[2026-12-28 11:40:39] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
+[2026-12-28 11:40:39] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
+[2026-12-28 11:40:39] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-28 13:55:15] [STDOUT] [ORCHESTRATOR] Hecos process stopped by user (ran 8076.1s).
+[2026-12-28 13:55:15] [STDOUT] [ORCHESTRATOR] Hecos process stopped.
+[2026-12-29 07:06:23] [STDOUT] [ORCHESTRATOR] Killed process 27352 on port 7070.
+[2026-12-29 07:06:26] [STDOUT] [ORCHESTRATOR] No process found on port 7070.
+[2026-12-29 07:06:26] [STDOUT] [ORCHESTRATOR] No process found on port 7070.
+[2026-12-29 07:06:36] [INFO] ============================================================
+[2026-12-29 07:06:36] [INFO] === TRAY SESSION STARTED ===
+[2026-12-29 07:06:36] [INFO] ============================================================
+[2026-12-29 07:06:36] [INFO]   Timestamp : 2026-12-29 07:06:36
+[2026-12-29 07:06:36] [INFO]   OS        : Windows 10 (10.0.26300)
+[2026-12-29 07:06:36] [INFO]   Machine   : AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+[2026-12-29 07:06:36] [INFO]   Python    : 3.11.18 (main, Nov 11 2026, 00:17:57) [MSC v.1944 64 bit (AMD64)]
+[2026-12-29 07:06:36] [INFO]   Executable: C:\Hecos-Tray\python_env\pythonw.exe
+[2026-12-29 07:06:36] [INFO]   Tray root : C:\Hecos-Tray
+[2026-12-29 07:06:36] [INFO]   Log file  : C:\Hecos-Tray\logs\tray_error.log
+[2026-12-29 07:06:36] [INFO] ============================================================
+[2026-12-29 07:06:36] [STDOUT] [TRAY] Settings loaded: {'start_hecos_on_launch': True, 'autoopen_webui': False, 'autoopen_ai_browser': False, 'auto_launch_chrome_for_ai': True, 'browser_startup_url': 'http://localhost:7070', 'browser_headless': False, 'show_technical_menu': True, 'use_daemon': True, 'full_color_logs': True, 'autoopen_dashboard': True, 'start_tray_on_os_boot': True, 'core_path': 'C:\\Hecos'}
+[2026-12-29 07:06:36] [STDOUT] [TRAY-PTT] pynput not installed. Global hotkeys via Tray App disabled.
+[2026-12-29 07:06:36] [STDOUT] [TRAY] Hecos tray icon started.
+[2026-12-29 07:06:37] [STDOUT] [TRAY] start_hecos_on_launch=True but offline — starting Hecos subprocess…
+[2026-12-29 07:06:37] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
+[2026-12-29 07:06:37] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
+[2026-12-29 07:06:37] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-29 07:20:49] [STDOUT] [ORCHESTRATOR] Hecos process stopped by user (ran 852.3s).
+[2026-12-29 07:20:49] [STDOUT] [ORCHESTRATOR] Hecos process stopped.
+[2026-12-29 07:20:50] [STDOUT] [ORCHESTRATOR] No process found on port 7070.
+[2026-12-29 07:20:52] [INFO] ============================================================
+[2026-12-29 07:20:52] [INFO] === TRAY SESSION STARTED ===
+[2026-12-29 07:20:52] [INFO] ============================================================
+[2026-12-29 07:20:52] [INFO]   Timestamp : 2026-12-29 07:20:52
+[2026-12-29 07:20:52] [INFO]   OS        : Windows 10 (10.0.26300)
+[2026-12-29 07:20:52] [INFO]   Machine   : AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+[2026-12-29 07:20:52] [INFO]   Python    : 3.11.18 (main, Nov 11 2026, 00:17:57) [MSC v.1944 64 bit (AMD64)]
+[2026-12-29 07:20:52] [INFO]   Executable: C:\Hecos-Tray\python_env\pythonw.exe
+[2026-12-29 07:20:52] [INFO]   Tray root : C:\Hecos-Tray
+[2026-12-29 07:20:52] [INFO]   Log file  : C:\Hecos-Tray\logs\tray_error.log
+[2026-12-29 07:20:52] [INFO] ============================================================
+[2026-12-29 07:20:52] [STDOUT] [TRAY] Settings loaded: {'start_hecos_on_launch': True, 'autoopen_webui': False, 'autoopen_ai_browser': False, 'auto_launch_chrome_for_ai': True, 'browser_startup_url': 'http://localhost:7070', 'browser_headless': False, 'show_technical_menu': True, 'use_daemon': True, 'full_color_logs': True, 'autoopen_dashboard': True, 'start_tray_on_os_boot': True, 'core_path': 'C:\\Hecos'}
+[2026-12-29 07:20:53] [STDOUT] [TRAY-PTT] pynput not installed. Global hotkeys via Tray App disabled.
+[2026-12-29 07:20:53] [STDOUT] [TRAY] Hecos tray icon started.
+[2026-12-29 07:20:53] [STDOUT] [TRAY] start_hecos_on_launch=True but offline — starting Hecos subprocess…
+[2026-12-29 07:20:53] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
+[2026-12-29 07:20:53] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
+[2026-12-29 07:20:53] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.
+[2026-12-29 07:26:22] [STDOUT] [ORCHESTRATOR] Hecos process stopped by user (ran 328.8s).
+[2026-12-29 07:26:23] [STDOUT] [ORCHESTRATOR] Hecos process stopped.
+[2026-12-29 07:26:23] [STDOUT] [ORCHESTRATOR] No process found on port 7070.
+[2026-12-29 07:26:25] [INFO] ============================================================
+[2026-12-29 07:26:25] [INFO] === TRAY SESSION STARTED ===
+[2026-12-29 07:26:25] [INFO] ============================================================
+[2026-12-29 07:26:25] [INFO]   Timestamp : 2026-12-29 07:26:25
+[2026-12-29 07:26:25] [INFO]   OS        : Windows 10 (10.0.26300)
+[2026-12-29 07:26:25] [INFO]   Machine   : AMD64 / Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+[2026-12-29 07:26:25] [INFO]   Python    : 3.11.18 (main, Nov 11 2026, 00:17:57) [MSC v.1944 64 bit (AMD64)]
+[2026-12-29 07:26:25] [INFO]   Executable: C:\Hecos-Tray\python_env\pythonw.exe
+[2026-12-29 07:26:25] [INFO]   Tray root : C:\Hecos-Tray
+[2026-12-29 07:26:25] [INFO]   Log file  : C:\Hecos-Tray\logs\tray_error.log
+[2026-12-29 07:26:25] [INFO] ============================================================
+[2026-12-29 07:26:25] [STDOUT] [TRAY] Settings loaded: {'start_hecos_on_launch': True, 'autoopen_webui': False, 'autoopen_ai_browser': False, 'auto_launch_chrome_for_ai': True, 'browser_startup_url': 'http://localhost:7070', 'browser_headless': False, 'show_technical_menu': True, 'use_daemon': True, 'full_color_logs': True, 'autoopen_dashboard': True, 'start_tray_on_os_boot': True, 'core_path': 'C:\\Hecos'}
+[2026-12-29 07:26:26] [STDOUT] [TRAY-PTT] pynput not installed. Global hotkeys via Tray App disabled.
+[2026-12-29 07:26:26] [STDOUT] [TRAY] Hecos tray icon started.
+[2026-12-29 07:26:26] [STDOUT] [TRAY] start_hecos_on_launch=True but offline — starting Hecos subprocess…
+[2026-12-29 07:26:26] [STDOUT] [ORCHESTRATOR] Using Core portable Python: C:\Hecos\python_env\python.exe
+[2026-12-29 07:26:26] [STDOUT] [ORCHESTRATOR] Spawning with Watchdog... (C:\Hecos\python_env\python.exe)
+[2026-12-29 07:26:26] [STDOUT] [ORCHESTRATOR] Hecos background process spawned successfully.

@@ -279,13 +279,13 @@ def build_mobile(ctx):
             _do_port_check(pub_ip)
 
         except Exception as exc:
-            def _on_fail():
+            def _on_fail(err=exc):
                 try:
                     _state["wan_url_label"].configure(text="Unreachable")
                     _state["wan_badge"].configure(text=" 🔴 ", text_color=RED)
                     port_status_lbl.configure(text="No public IP", text_color=RED)
                     port_detail_lbl.configure(
-                        text=f"Could not determine public IP: {exc}")
+                        text=f"Could not determine public IP: {err}")
                 except Exception:
                     pass
             ctx.app.after(0, _on_fail)

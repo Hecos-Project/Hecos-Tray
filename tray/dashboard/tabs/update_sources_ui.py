@@ -3,12 +3,13 @@ tray/dashboard/tabs/update_sources_ui.py
 Update Sources section extracted from tabs/update.py.
 """
 import datetime as _dt
+import os
 import threading
 
 import customtkinter as ctk
 
 from tray.dashboard.theme import ACCENT, BG, BORDER, MUTED, RED, SURFACE, TEXT
-from tray.update_sources import add_source, import_source_list, load_sources, remove_source, set_active_source
+from tray.update_sources import add_source, import_source_list, import_source_list_from_file, load_sources, remove_source, set_active_source
 from tray.updater import get_tray_version
 
 
@@ -69,7 +70,7 @@ def build_update_sources_section(container, ctx, card_fn):
     def remove_selected():
         remove_source(src_var.get())
         _src_log(f"Removed: {src_var.get()}")
-        ctx.switch_tab_fn("update")
+        ctx.rebuild_tab("update")
 
     add_panel = ctk.CTkFrame(src_card, fg_color="transparent")
 
@@ -111,7 +112,7 @@ def build_update_sources_section(container, ctx, card_fn):
         if n and u:
             add_source(n, u, t)
             _src_log(f"Added: {n}  [{t}]  {u}")
-            ctx.switch_tab_fn("update")
+            ctx.rebuild_tab("update")
         else:
             _src_log("\u26a0 Please fill in both name and URL.")
 
@@ -145,7 +146,7 @@ def build_update_sources_section(container, ctx, card_fn):
             else:
                 _src_log(f"\u2705 {added} new source(s) added.")
                 if added > 0:
-                    ctx.switch_tab_fn("update")
+                    src_card.after(0, lambda: ctx.rebuild_tab("update"))
         threading.Thread(target=_task, daemon=True).start()
 
     ctk.CTkButton(
@@ -165,9 +166,10 @@ def build_update_sources_section(container, ctx, card_fn):
             else:
                 _src_log(f"\u2705 {added} new source(s) added.")
                 if added > 0:
-                    ctx.switch_tab_fn("update")
+                    src_card.after(0, lambda: ctx.rebuild_tab("update"))
         threading.Thread(target=_task, daemon=True).start()
 
     ctk.CTkButton(
         import_row, text="\U0001f4c2 File", fg_color=BORDER, text_color=TEXT, hover_color=ACCENT, height=32, width=70, command=do_import_file
     ).grid(row=0, column=2)
+    return src_var

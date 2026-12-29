@@ -7,6 +7,7 @@ import threading
 import customtkinter as ctk
 
 from tray.dashboard.theme import ACCENT, BG, BORDER, CARD, MUTED, RED, TEXT
+from tray.dashboard.icons import get_fa_icon
 from tray.dashboard.ui import make_card
 from tray.system_utils import control_stt_engine, get_stt_engine_status
 
@@ -27,9 +28,12 @@ def build_stt_section(outer, ui):
     stt_header = ctk.CTkFrame(stt_card, fg_color="transparent")
     stt_header.pack(fill="x", padx=15, pady=(12, 6))
 
+    _stt_icon = get_fa_icon("microphone", size=16, color=ACCENT)
     ctk.CTkLabel(
         stt_header,
-        text="🎤  STT Engine (Listening)",
+        text="  STT Engine (Listening)" if _stt_icon else "STT Engine (Listening)",
+        image=_stt_icon,
+        compound="left",
         font=ctk.CTkFont(size=13, weight="bold"),
         fg_color="transparent",
         text_color=TEXT,

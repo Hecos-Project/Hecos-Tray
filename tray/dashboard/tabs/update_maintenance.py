@@ -11,7 +11,7 @@ import threading
 
 import customtkinter as ctk
 
-from tray.config import _ROOT
+from tray.config import _ROOT, _TRAY_DIR
 from tray.dashboard.theme import ACCENT, BORDER, MUTED, RED, TEXT
 
 
@@ -172,7 +172,7 @@ def build_env_inspector_section(container, card_fn):
     env_scan_btn.pack(anchor="e", padx=16, pady=(0, 14))
 
 
-def build_uninstall_section(container, card_fn):
+def build_uninstall_section(container, card_fn, core_ok: bool = False):
     _card = card_fn
 
     # ══════════════════════════════════════════════════════════════════════════
@@ -267,7 +267,7 @@ def build_uninstall_section(container, card_fn):
             if exe_cmd.lower().endswith("pythonw.exe"):
                 exe_cmd = exe_cmd[:-len("pythonw.exe")] + "python.exe"
 
-            from tray.config import _ROOT as core_root, _TRAY_ROOT as tray_root
+            from tray.config import _ROOT, _TRAY_DIR as core_root, _TRAY_ROOT as tray_root
             proc = subprocess.Popen(
                 [
                     exe_cmd, dest,

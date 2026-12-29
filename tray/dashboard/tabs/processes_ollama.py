@@ -7,6 +7,7 @@ import threading
 import customtkinter as ctk
 
 from tray.dashboard.theme import ACCENT, BG, BORDER, CARD, MUTED, RED, TEXT
+from tray.dashboard.icons import get_fa_icon
 from tray.dashboard.ui import make_card
 from tray.system_utils import get_ollama_processes, is_ollama_api_responding, kill_ollama_processes
 
@@ -31,9 +32,12 @@ def build_ollama_section(outer, ui):
     ol_header = ctk.CTkFrame(ollama_card, fg_color="transparent")
     ol_header.pack(fill="x", padx=15, pady=(12, 4))
 
+    _ol_icon = get_fa_icon("microchip", size=16, color=ACCENT)
     ctk.CTkLabel(
         ol_header,
-        text="⚡  Ollama",
+        text="  Ollama" if _ol_icon else "Ollama",
+        image=_ol_icon,
+        compound="left",
         font=ctk.CTkFont(size=13, weight="bold"),
         fg_color="transparent",
         text_color=TEXT,

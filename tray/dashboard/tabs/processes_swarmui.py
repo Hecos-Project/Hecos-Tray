@@ -7,6 +7,7 @@ import threading
 import customtkinter as ctk
 
 from tray.dashboard.theme import ACCENT, BG, BORDER, CARD, MUTED, RED, TEXT
+from tray.dashboard.icons import get_fa_icon
 from tray.dashboard.ui import make_card
 from tray.system_utils import get_swarmui_processes, is_swarmui_api_responding, kill_swarmui_processes, start_swarmui
 
@@ -31,9 +32,12 @@ def build_swarmui_section(outer, ui):
     swarm_header = ctk.CTkFrame(swarm_card, fg_color="transparent")
     swarm_header.pack(fill="x", padx=15, pady=(12, 4))
 
+    _sw_icon = get_fa_icon("image", size=16, color=ACCENT)
     ctk.CTkLabel(
         swarm_header,
-        text="🖼  SwarmUI",
+        text="  SwarmUI" if _sw_icon else "SwarmUI",
+        image=_sw_icon,
+        compound="left",
         font=ctk.CTkFont(size=13, weight="bold"),
         fg_color="transparent",
         text_color=TEXT,

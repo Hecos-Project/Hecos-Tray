@@ -7,6 +7,7 @@ import threading
 import customtkinter as ctk
 
 from tray.dashboard.theme import ACCENT, BG, BORDER, CARD, MUTED, RED, TEXT
+from tray.dashboard.icons import get_fa_icon
 from tray.dashboard.ui import make_card
 from tray.system_utils import control_tts_engine, get_tts_engines_status
 
@@ -31,9 +32,12 @@ def build_tts_section(outer, ui):
     tts_header = ctk.CTkFrame(tts_card, fg_color="transparent")
     tts_header.pack(fill="x", padx=15, pady=(12, 6))
 
+    _tts_icon = get_fa_icon("volume-up", size=16, color=ACCENT)
     ctk.CTkLabel(
         tts_header,
-        text="🎙  TTS Engines",
+        text="  TTS Engines" if _tts_icon else "TTS Engines",
+        image=_tts_icon,
+        compound="left",
         font=ctk.CTkFont(size=13, weight="bold"),
         fg_color="transparent",
         text_color=TEXT,
@@ -230,6 +234,8 @@ def build_tts_section(outer, ui):
     def _refresh_tts():
         _run_async_section("tts", get_tts_engines_status, _apply_tts_snapshot)
 
+    _refresh_hecos = ui.get("refresh_hecos")
+
     def _make_tts_cmd(eng_key: str, action: str):
         def _handler():
             _tts_log(f"Sending '{action}' to {eng_key}...")
@@ -242,7 +248,8 @@ def build_tts_section(outer, ui):
                 except Exception as ex:
                     _schedule_ui(lambda e=ex: _tts_log(f"❌ {e}"))
                 _schedule_delayed(200, _refresh_tts)
-                _schedule_delayed(500, _refresh_hecos)
+                if _refresh_hecos:
+                    _schedule_delayed(500, _refresh_hecos)
 
             threading.Thread(target=_bg, daemon=True).start()
         return _handler
@@ -265,7 +272,8 @@ def build_tts_section(outer, ui):
                 _schedule_ui(lambda e=ex: _tts_log(f"❌ {e}"))
             _schedule_ui(lambda: btn_tts_stop_all.configure(state="normal", text="⏹  Stop All & Free RAM/VRAM"))
             _schedule_delayed(200, _refresh_tts)
-            _schedule_delayed(500, _refresh_hecos)
+            if _refresh_hecos:
+                _schedule_delayed(500, _refresh_hecos)
 
         threading.Thread(target=_bg, daemon=True).start()
 
