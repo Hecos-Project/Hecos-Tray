@@ -70,6 +70,7 @@ _DEFAULTS: dict = {
     "show_technical_menu":      True,   # show Advanced/Debug submenu in tray
     "use_daemon":               False,  # launch Hecos under the Supervisor watchdog
     "full_color_logs":          False,
+    "show_os_notifications":    True,   # show native OS notifications for Proactive `os_tray` events
 }
 
 _TOML_HEADER = """\
@@ -92,6 +93,7 @@ _TOML_COMMENTS = {
     "show_technical_menu":      "# Show the Advanced / Debug submenu in the tray icon menu",
     "use_daemon":               "# Run Hecos under the Supervisor watchdog (auto-restart on crash)",
     "full_color_logs":          "# Enable full ANSI colour output in the live-log tab",
+    "show_os_notifications":    "# Show native OS notifications (Windows toast/balloon) for Proactive os_tray events",
 }
 
 

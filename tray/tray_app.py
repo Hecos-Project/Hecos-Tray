@@ -87,6 +87,7 @@ from tray.network_utils import get_scheme
 from tray.system_utils import play_beep
 from tray.orchestrator import start_hecos, stop_hecos, is_hecos_running
 from tray.hotkeys import tray_hotkeys
+from tray import notifications as tray_notifications
 from tray.ui import load_icon, build_menu, refresh_ui, TRAY_AVAILABLE
 # Deferred import of Dashboard to avoid crashing if tkinter is missing in portable python
 
@@ -231,6 +232,7 @@ def run_tray():
     monitor_thread = threading.Thread(target=_monitor_status, args=(icon,), daemon=True)
     monitor_thread.start()
 
+    tray_notifications.start(icon)
     tray_hotkeys.start()
 
     print("[TRAY] Hecos tray icon started.")
@@ -243,6 +245,7 @@ def run_tray():
             traceback.print_exc()
     finally:
         # Guarantee that if tray drops unexpectedly, we don't leave zombie subprocesses
+        tray_notifications.stop()
         stop_hecos()
 
 
