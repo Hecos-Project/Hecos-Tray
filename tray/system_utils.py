@@ -8,7 +8,13 @@ from tray.config import VERSION_FILE, _ROOT
 _managed_consoles = []
 
 def play_beep(freq: int, duration_ms: int):
-    """Universal cross-platform audio helper for system beeps/cues."""
+    """Universal cross-platform audio helper for system beeps/cues (respects stealth setting)."""
+    try:
+        from tray.config import load_settings
+        if not load_settings().get("enable_beep_sounds", True):
+            return
+    except Exception:
+        pass
     if sys.platform == "win32":
         try:
             import winsound

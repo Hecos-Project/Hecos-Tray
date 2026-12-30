@@ -38,3 +38,12 @@ autoopen_dashboard = true
 start_tray_on_os_boot = true
 
 core_path = 'C:\Hecos'
+
+# Show native OS notifications (Windows toast/balloon) for Proactive os_tray events
+show_os_notifications = true
+
+# Play acoustic beep cues when Hecos Core starts, restarts, or stops (false = stealth)
+enable_beep_sounds = true
+
+# Automatically close SwarmUI when stopping Hecos Core (skipped during Restart Core)
+stop_swarmui_with_hecos = true

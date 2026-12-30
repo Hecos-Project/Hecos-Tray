@@ -76,6 +76,8 @@ def build_settings(ctx):
         ("autoopen_ai_browser",       "Auto-open Playwright Browser",      False),
         ("auto_launch_chrome_for_ai", "Auto-launch AI-Ready Chrome (CDP)", False),
         ("show_technical_menu",       "Show Technical Menu in Tray",       True),
+        ("enable_beep_sounds",        "Core Start/Restart Beep Sounds",    True),
+        ("stop_swarmui_with_hecos",   "Stop SwarmUI when Hecos closes",    True),
     ]
 
     for key, label, default in toggles:

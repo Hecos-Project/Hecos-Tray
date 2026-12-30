@@ -3,7 +3,7 @@ import urllib.request
 import json as _json
 import threading
 import time as _time
-from tray.dashboard.theme import TEXT, MUTED, ACCENT, RED, SURFACE, BORDER
+from tray.dashboard.theme import TEXT, MUTED, ACCENT, GREEN, AMBER, RED, SURFACE, BORDER
 from tray.dashboard.ui import make_card, title, section_label
 from tray.network_utils import is_hecos_online, get_scheme
 from tray.browser_manager import _get_cdp_port, is_ai_ready_browser_running
@@ -40,7 +40,7 @@ def _fetch_status_snapshot():
             engine_col = TEXT
         except Exception:
             engine_val = "Active (Engine Unknown)"
-            engine_col = ACCENT
+            engine_col = AMBER
     else:
         engine_val = "Not Detected"
         engine_col = MUTED
@@ -110,14 +110,14 @@ def build_status(ctx):
         online = snap["online"]
         cdp_ok = snap["cdp_ok"]
         status_lbl.configure(
-            text="Online" if online else "Offline",
-            text_color=ACCENT if online else RED,
+            text="●  Online" if online else "●  Offline",
+            text_color=GREEN if online else RED,
         )
         proto_lbl.configure(text=snap["scheme"], text_color=TEXT)
         port_lbl.configure(text=snap["port"], text_color=TEXT)
         cdp_lbl.configure(
-            text=f"Port {snap['cdp_p']} Open" if cdp_ok else f"Port {snap['cdp_p']} Closed",
-            text_color=ACCENT if cdp_ok else RED,
+            text=f"●  Port {snap['cdp_p']} Open" if cdp_ok else f"●  Port {snap['cdp_p']} Closed",
+            text_color=GREEN if cdp_ok else RED,
         )
         browser_lbl.configure(text=snap["engine_val"], text_color=snap["engine_col"])
         meta_lbl.configure(text=f"Auto-refresh every {STATUS_POLL_INTERVAL}s · Last check {snap['checked_at']}")

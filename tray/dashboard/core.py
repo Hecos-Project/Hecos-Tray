@@ -23,6 +23,8 @@ from tray.dashboard.tabs.status import build_status
 from tray.dashboard.tabs.update import build_update
 from tray.dashboard.tabs.webui import build_webui
 from tray.dashboard.theme import ACCENT, ACCENT2, BG, BORDER, RED, SURFACE, TEXT, apply_theme
+from tray.network_utils import is_hecos_online
+from tray.config import STATUS_POLL_INTERVAL
 from tray.dashboard.window_lifecycle import (
     acquire_single_instance_lock,
     apply_app_icons,
@@ -123,7 +125,7 @@ def _render_tab_error(content_frame, content_widgets, key: str, tab_err: Excepti
 
 
 def _build_sidebar_chrome(sidebar, switch_tab_fn):
-    """Build sidebar header, nav buttons, and bottom action buttons; return nav buttons dict."""
+    """Build sidebar header with live status pill, nav buttons, and state-aware Core buttons."""
     hdr = ctk.CTkFrame(sidebar, fg_color="transparent")
     hdr.pack(fill="x", padx=12, pady=(20, 8))
     ctk.CTkLabel(
@@ -154,26 +156,99 @@ def _build_sidebar_chrome(sidebar, switch_tab_fn):
     bottom = ctk.CTkFrame(sidebar, fg_color="transparent")
     bottom.pack(fill="x", padx=8, pady=(0, 12))
 
+    core_state = {"online": None, "transition": ""}
+
+    def _apply_core_ui(online: bool | None, transition: str = ""):
+        core_state["online"] = online
+        core_state["transition"] = transition
+        if online is True:
+            primary_btn.configure(
+                text="  Restart Core",
+                image=get_fa_icon("rotate-right", size=13, color="#ffffff"),
+                fg_color="#d97706",
+                hover_color="#b45309",
+                text_color="#ffffff",
+                state="normal",
+            )
+            if not stop_btn.winfo_manager():
+                stop_btn.pack(fill="x", pady=(5, 0))
+            stop_btn.configure(state="normal")
+        else:
+            primary_btn.configure(
+                text="  Start Core",
+                image=get_fa_icon("play", size=12, color="#ffffff"),
+                fg_color="#16a34a",
+                hover_color="#15803d",
+                text_color="#ffffff",
+                state="normal",
+            )
+            if stop_btn.winfo_manager():
+                stop_btn.pack_forget()
+
+        if transition == "starting":
+            primary_btn.configure(text="  Starting…", state="disabled")
+            if stop_btn.winfo_manager():
+                stop_btn.configure(state="disabled")
+        elif transition == "stopping":
+            primary_btn.configure(state="disabled")
+            if stop_btn.winfo_manager():
+                stop_btn.configure(text="  Stopping…", state="disabled")
+        else:
+            stop_btn.configure(text="  Stop Core")
+
     def _open_chat():
         threading.Thread(target=lambda: intelligent_open_webui(None, None), daemon=True).start()
 
-    def _restart_core():
-        from tray.orchestrator import restart_hecos
+    def _primary_action():
         play_beep(400, 100)
-        threading.Thread(target=restart_hecos, daemon=True).start()
+        if core_state["online"] is True:
+            from tray.orchestrator import restart_hecos
+            _apply_core_ui(True, transition="starting")
+            threading.Thread(target=restart_hecos, daemon=True).start()
+        else:
+            from tray.orchestrator import start_hecos
+            _apply_core_ui(False, transition="starting")
+            threading.Thread(target=start_hecos, daemon=True).start()
 
+    def _stop_core():
+        from tray.orchestrator import stop_hecos
+        play_beep(400, 100)
+        _apply_core_ui(True, transition="stopping")
+        threading.Thread(target=stop_hecos, daemon=True).start()
+
+    chat_icon = get_fa_icon("comments", size=13, color="#000000")
     ctk.CTkButton(
-        bottom, text="Open Chat", fg_color=ACCENT, text_color="#000000",
+        bottom,
+        text="  Open Chat" if chat_icon else "Open Chat",
+        image=chat_icon,
+        compound="left",
+        fg_color=ACCENT, text_color="#000000",
         hover_color=ACCENT2, corner_radius=8, font=ctk.CTkFont(size=11, weight="bold"),
         command=_open_chat,
     ).pack(fill="x", pady=(0, 5))
-    ctk.CTkButton(
-        bottom, text="Restart Core", fg_color=RED, text_color="#ffffff",
-        hover_color="#b91c1c", corner_radius=8, font=ctk.CTkFont(size=11, weight="bold"),
-        command=_restart_core,
-    ).pack(fill="x")
 
-    return nav_btns
+    primary_btn = ctk.CTkButton(
+        bottom,
+        text="  Start Core",
+        image=get_fa_icon("play", size=12, color="#ffffff"),
+        compound="left",
+        fg_color="#16a34a", text_color="#ffffff",
+        hover_color="#15803d", corner_radius=8, font=ctk.CTkFont(size=11, weight="bold"),
+        command=_primary_action,
+    )
+    primary_btn.pack(fill="x")
+
+    stop_btn = ctk.CTkButton(
+        bottom,
+        text="  Stop Core",
+        image=get_fa_icon("stop", size=12, color="#ffffff"),
+        compound="left",
+        fg_color=RED, text_color="#ffffff",
+        hover_color="#b91c1c", corner_radius=8, font=ctk.CTkFont(size=11, weight="bold"),
+        command=_stop_core,
+    )
+
+    return nav_btns, _apply_core_ui, core_state
 
 
 def run_dashboard():
@@ -248,8 +323,40 @@ def run_dashboard():
         switch_tab_fn=_switch_tab,
     )
     tab_builders.update(_create_tab_builders(ctx))
-    nav_btns.update(_build_sidebar_chrome(sidebar, _switch_tab))
+    _built_nav, apply_core_ui, core_state = _build_sidebar_chrome(sidebar, _switch_tab)
+    nav_btns.update(_built_nav)
     _navigator = KeyboardNavigator(app, sidebar, content_frame)
+
+    _sidebar_stop = threading.Event()
+    app.bind("<Destroy>", lambda _e: _sidebar_stop.set(), add="+")
+
+    def _poll_sidebar_core():
+        trans_ticks = 0
+        while not _sidebar_stop.is_set():
+            try:
+                online = is_hecos_online(timeout=0.4)
+                cur_t = core_state.get("transition", "")
+                next_t = cur_t
+                if cur_t == "starting":
+                    trans_ticks += 1
+                    if online or trans_ticks >= 12:
+                        next_t = ""
+                        trans_ticks = 0
+                elif cur_t == "stopping":
+                    trans_ticks += 1
+                    if (not online) or trans_ticks >= 6:
+                        next_t = ""
+                        trans_ticks = 0
+                else:
+                    trans_ticks = 0
+
+                if not _sidebar_stop.is_set():
+                    app.after(0, lambda o=online, t=next_t: (not _sidebar_stop.is_set()) and apply_core_ui(o, t))
+            except Exception:
+                pass
+            _sidebar_stop.wait(max(1.5, min(3.0, float(STATUS_POLL_INTERVAL))))
+
+    threading.Thread(target=_poll_sidebar_core, daemon=True).start()
 
     _switch_tab("status")
 

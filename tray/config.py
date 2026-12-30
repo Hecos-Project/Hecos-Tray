@@ -71,6 +71,8 @@ _DEFAULTS: dict = {
     "use_daemon":               False,  # launch Hecos under the Supervisor watchdog
     "full_color_logs":          False,
     "show_os_notifications":    True,   # show native OS notifications for Proactive `os_tray` events
+    "enable_beep_sounds":       True,   # play acoustic beep cues on Core start/restart/stop
+    "stop_swarmui_with_hecos":  True,   # stop SwarmUI processes automatically when Hecos closes (not on restart)
 }
 
 _TOML_HEADER = """\
@@ -94,6 +96,8 @@ _TOML_COMMENTS = {
     "use_daemon":               "# Run Hecos under the Supervisor watchdog (auto-restart on crash)",
     "full_color_logs":          "# Enable full ANSI colour output in the live-log tab",
     "show_os_notifications":    "# Show native OS notifications (Windows toast/balloon) for Proactive os_tray events",
+    "enable_beep_sounds":       "# Play acoustic beep cues when Hecos Core starts, restarts, or stops (false = stealth)",
+    "stop_swarmui_with_hecos":  "# Automatically close SwarmUI when stopping Hecos Core (skipped during Restart Core)",
 }
 
 

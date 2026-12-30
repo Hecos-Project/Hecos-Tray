@@ -24,6 +24,9 @@ from tray.browser_manager import (
     open_ai_browser, close_ai_browser
 )
 from tray.orchestrator import start_hecos, stop_hecos, restart_hecos, is_hecos_running
+from tray.menu_colors import install_win32_menu_bitmaps, is_win32_color_active
+
+_WIN32_BITMAPS = install_win32_menu_bitmaps()
 
 
 def load_icon(online: bool) -> "Image.Image":
@@ -58,6 +61,7 @@ def refresh_ui(icon: "pystray.Icon", online: bool = None):
     if online is None:
         online = is_hecos_online()
     icon.icon = load_icon(online)
+    icon.title = "HECOS — Core Online" if online else "HECOS — Core Offline (right-click to start)"
     icon.menu = build_menu([icon], online=online)
 
 
@@ -72,7 +76,11 @@ def build_menu(icon_ref: list, online: bool = None):
     version   = get_version()
     scheme    = get_scheme()
     _, _      = get_urls()
-    status_label = "🟢 Online" if online else "🔴 Offline"
+    status_label = (
+        ("CORE ONLINE" if _WIN32_BITMAPS else "🟢  CORE ONLINE")
+        if online
+        else ("CORE OFFLINE" if _WIN32_BITMAPS else "🔴  CORE OFFLINE")
+    )
     show_tech    = settings.get("show_technical_menu", True)
 
     icon = icon_ref[0]
@@ -182,14 +190,36 @@ def build_menu(icon_ref: list, online: bool = None):
         pystray.Menu.SEPARATOR,
         # ── Main entry points
         pystray.MenuItem("🎛️  Tray Dashboard", _open_dashboard),
-        pystray.MenuItem("🌐 Open Chat", open_chat),
+        pystray.MenuItem("🔵  Open Chat" if online else "🌐  Open Chat (Core offline)", open_chat),
         pystray.MenuItem("⚙️  Central Hub", open_config),
         pystray.Menu.SEPARATOR,
-        # ── Core lifecycle
-        pystray.MenuItem("▶️  Start Core", start_core_btn),
-        pystray.MenuItem("🔄 Restart Core", restart_core),
-        pystray.MenuItem("⏹  Stop Core", stop_core),
-        pystray.MenuItem("⏹  Stop Core + Quit Tray", stop_core_and_quit),
+        # ── Core lifecycle (crisp true-color Win32 bitmap dots, zero extra bloat)
+        pystray.MenuItem(
+            ("Core Already Running" if _WIN32_BITMAPS else "✅  Core Already Running")
+            if online
+            else ("Start Core" if _WIN32_BITMAPS else "🟢  Start Core"),
+            start_core_btn,
+            enabled=not online,
+        ),
+        pystray.MenuItem(
+            ("Restart Core" if _WIN32_BITMAPS else "🟠  Restart Core")
+            if online
+            else ("Restart Core (offline)" if _WIN32_BITMAPS else "⚪  Restart Core (offline)"),
+            restart_core,
+            enabled=online,
+        ),
+        pystray.MenuItem(
+            ("Stop Core" if _WIN32_BITMAPS else "🔴  Stop Core")
+            if online
+            else ("Stop Core (stopped)" if _WIN32_BITMAPS else "⚪  Stop Core (stopped)"),
+            stop_core,
+            enabled=online,
+        ),
+        pystray.MenuItem(
+            "Stop Core + Quit Tray" if _WIN32_BITMAPS else ("🛑  Stop Core + Quit Tray" if online else "⚪  Stop Core + Quit Tray"),
+            stop_core_and_quit,
+            enabled=online,
+        ),
         pystray.Menu.SEPARATOR,
     ]
 

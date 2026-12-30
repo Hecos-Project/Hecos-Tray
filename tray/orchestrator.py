@@ -274,8 +274,8 @@ def _kill_process_tree(pid: int) -> bool:
     return False
 
 
-def stop_hecos():
-    """Terminates the background Hecos process tree and frees HECOS_PORT."""
+def stop_hecos(stop_swarmui: bool = True):
+    """Terminates the background Hecos process tree, frees HECOS_PORT, and optionally stops SwarmUI."""
     global _hecos_process
     proc = _hecos_process
     _hecos_process = None
@@ -298,6 +298,17 @@ def stop_hecos():
         if not is_hecos_online():
             break
         time.sleep(0.2)
+
+    if stop_swarmui:
+        try:
+            from tray.config import load_settings
+            if load_settings().get("stop_swarmui_with_hecos", True):
+                from tray.system_utils import kill_swarmui_processes
+                killed = kill_swarmui_processes()
+                if killed:
+                    print(f"[ORCHESTRATOR] Auto-stopped {killed} SwarmUI process(es) with Hecos.")
+        except Exception as exc:
+            print(f"[ORCHESTRATOR] SwarmUI auto-stop skipped: {exc}")
 
 
 def _kill_by_port(quiet: bool = False):
@@ -386,7 +397,7 @@ def restart_hecos():
         pass
 
 
-    stop_hecos()
+    stop_hecos(stop_swarmui=False)
 
     # Log restart action to hecos_main.log — with a visible banner for timing analysis
     try:

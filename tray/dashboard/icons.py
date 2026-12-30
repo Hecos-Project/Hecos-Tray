@@ -42,6 +42,10 @@ FA_GLYPHS: Dict[str, str] = {
     "file-lines":         "\uf15c",  # Templates / Logs
     "server":             "\uf233",  # Server
     "robot":              "\uf544",  # Bot
+    "play":               "\uf04b",  # Start Core
+    "rotate-right":       "\uf2f9",  # Restart Core
+    "stop":               "\uf04d",  # Stop Core
+    "comments":           "\uf086",  # Open Chat
 }
 
 _FONT_CACHE: Dict[int, Optional[ImageFont.FreeTypeFont]] = {}
