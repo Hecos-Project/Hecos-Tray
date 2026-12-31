@@ -30,7 +30,7 @@ def get_scheme() -> str:
 def get_urls():
     scheme = get_scheme()
     base = f"{scheme}://localhost:{HECOS_PORT}"
-    return f"{base}/chat", f"{base}/hecos/config/ui"
+    return f"{base}/home", f"{base}/hecos/config/ui"
 
 def is_hecos_online(timeout: float = 0.25):
     """Checks if the Hecos backend is responding on port 7070."""

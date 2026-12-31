@@ -15,8 +15,8 @@ def build_mobile(ctx):
 
     scheme   = get_scheme()
     lan_ip   = get_lan_ip()
-    url_local = f"{scheme}://127.0.0.1:{HECOS_PORT}/chat"
-    url_lan   = f"{scheme}://{lan_ip}:{HECOS_PORT}/chat"
+    url_local = f"{scheme}://127.0.0.1:{HECOS_PORT}/home"
+    url_lan   = f"{scheme}://{lan_ip}:{HECOS_PORT}/home"
 
     # State
     _state = {
@@ -256,7 +256,7 @@ def build_mobile(ctx):
         """Fetch public IP, then kick off port check — all in background thread."""
         try:
             pub_ip = get_public_ip(timeout=5)
-            wan_url = f"{scheme}://{pub_ip}:{HECOS_PORT}/chat"
+            wan_url = f"{scheme}://{pub_ip}:{HECOS_PORT}/home"
             _state["public_ip"] = pub_ip
             _state["url_wan"] = wan_url
 
