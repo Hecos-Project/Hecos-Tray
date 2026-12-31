@@ -127,7 +127,7 @@ def _render_tab_error(content_frame, content_widgets, key: str, tab_err: Excepti
 def _build_sidebar_chrome(sidebar, switch_tab_fn):
     """Build sidebar header with live status pill, nav buttons, and state-aware Core buttons."""
     hdr = ctk.CTkFrame(sidebar, fg_color="transparent")
-    hdr.pack(fill="x", padx=12, pady=(20, 8))
+    hdr.pack(fill="x", padx=12, pady=(16, 6))
     ctk.CTkLabel(
         hdr, text="HECOS", font=ctk.CTkFont(size=22, weight="bold"), text_color=ACCENT
     ).pack(anchor="w")
@@ -150,7 +150,7 @@ def _build_sidebar_chrome(sidebar, switch_tab_fn):
             font=ctk.CTkFont(size=12),
             command=lambda k=key: switch_tab_fn(k),
         )
-        btn.pack(fill="x", pady=2, ipady=4)
+        btn.pack(fill="x", pady=1, ipady=3)
         nav_btns[key] = (btn, icon_name)
 
     bottom = ctk.CTkFrame(sidebar, fg_color="transparent")
@@ -216,11 +216,11 @@ def _build_sidebar_chrome(sidebar, switch_tab_fn):
         _apply_core_ui(True, transition="stopping")
         threading.Thread(target=stop_hecos, daemon=True).start()
 
-    chat_icon = get_fa_icon("comments", size=13, color="#000000")
+    home_icon = get_fa_icon("house", size=13, color="#000000")
     ctk.CTkButton(
         bottom,
-        text="  Open Chat" if chat_icon else "Open Chat",
-        image=chat_icon,
+        text="  Open Home" if home_icon else "Open Home",
+        image=home_icon,
         compound="left",
         fg_color=ACCENT, text_color="#000000",
         hover_color=ACCENT2, corner_radius=8, font=ctk.CTkFont(size=11, weight="bold"),
@@ -261,8 +261,8 @@ def run_dashboard():
     app = ctk.CTk()
     app.withdraw()
     app.title(f"Hecos Tray Dashboard v{tray_ver}")
-    app.geometry("780x540")
-    app.minsize(680, 480)
+    app.geometry("780x620")
+    app.minsize(680, 580)
     app.configure(fg_color=BG)
     app.resizable(True, True)
 

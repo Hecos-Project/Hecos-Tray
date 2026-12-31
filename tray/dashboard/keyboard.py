@@ -99,7 +99,7 @@ class KeyboardNavigator:
             self._last_sidebar_widget = widget
             # Auto-switch tab if it's a main sidebar navigation button
             btn_text = widget.cget("text") if hasattr(widget, "cget") else ""
-            if btn_text and btn_text not in ["Open Chat", "Restart Core"]:
+            if btn_text and btn_text.strip() not in ("Open Home", "Start Core", "Restart Core", "Stop Core"):
                 try:
                     cmd = widget.cget("command")
                     if cmd: cmd()

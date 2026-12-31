@@ -190,7 +190,7 @@ def build_menu(icon_ref: list, online: bool = None):
         pystray.Menu.SEPARATOR,
         # ── Main entry points
         pystray.MenuItem("🎛️  Tray Dashboard", _open_dashboard),
-        pystray.MenuItem("🔵  Open Chat" if online else "🌐  Open Chat (Core offline)", open_chat),
+        pystray.MenuItem("🏠  Open Home" if online else "🌐  Open Home (Core offline)", open_chat),
         pystray.MenuItem("⚙️  Central Hub", open_config),
         pystray.Menu.SEPARATOR,
         # ── Core lifecycle (crisp true-color Win32 bitmap dots, zero extra bloat)

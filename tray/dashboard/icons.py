@@ -45,7 +45,8 @@ FA_GLYPHS: Dict[str, str] = {
     "play":               "\uf04b",  # Start Core
     "rotate-right":       "\uf2f9",  # Restart Core
     "stop":               "\uf04d",  # Stop Core
-    "comments":           "\uf086",  # Open Chat
+    "comments":           "\uf086",  # Comments / Chat
+    "house":              "\uf015",  # Open Home
 }
 
 _FONT_CACHE: Dict[int, Optional[ImageFont.FreeTypeFont]] = {}

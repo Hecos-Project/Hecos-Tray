@@ -15,8 +15,8 @@ def build_browser(ctx):
     subtitle(ctx, sc, "Manage browser sessions.")
 
     browser_actions = [
-        ("Open Hecos Chat",
-         "Launch or refresh the main WebUI.",
+        ("Open Hecos-Home",
+         "Launch or refresh Hecos-Home (main window).",
          lambda: intelligent_open_webui(None, None)),
         ("Open AI-Ready Chrome",
          "Chrome with CDP remote debugging enabled.",

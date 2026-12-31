@@ -11,7 +11,7 @@ QUICK_STEPS = [
     ("1", "Open the Install tab", "Select Install in the left sidebar to pick an update source and manage Hecos Core."),
     ("2", "Download Core & run Setup", "Click Download (or Update) to fetch Hecos Core, then click Setup to launch the centralized Setup Wizard."),
     ("3", "Start / Restart Hecos Core", "Click Restart Core at the bottom of the sidebar (or enable auto-start in Settings). Status updates to Online every 3s automatically."),
-    ("4", "Open Chat & Config Hub", "Click Open Chat at the bottom of the sidebar (or Browser → Open Hecos Chat). Use the Web UI tab only for port, HTTPS, and login settings."),
+    ("4", "Open Home & Config Hub", "Click Open Home at the bottom of the sidebar (or Browser → Open Hecos-Home). Use the Web UI tab only for port, HTTPS, and login settings."),
 ]
 
 INSTALL_METHODS = [
