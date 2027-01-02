@@ -6,12 +6,16 @@ PURPOSE: Lightweight background consumer polling Hecos Core's loopback-only
 from __future__ import annotations
 
 import json
+import os
 import ssl
+import subprocess
 import threading
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Optional
+from xml.sax.saxutils import escape as _xml_escape
 
 from tray.config import HECOS_PORT, load_settings
 from tray.network_utils import get_scheme, is_hecos_online
@@ -21,6 +25,11 @@ _POLL_OFFLINE_SEC = 4.0
 _POLL_ERROR_SEC = 5.0
 _MIN_NOTIFY_GAP_SEC = 0.6
 _MAX_BATCH_SHOW = 3
+
+_WIN_APP_ID = "Hecos.Tray"
+_WIN_DISPLAY_NAME = "HECOS"
+_WIN_ICON_PATH = Path(__file__).resolve().parent.parent / "assets" / "Hecos_Logo_SQR_NBG_LogoOnly.png"
+_win_aumid_ready = False
 
 _lock = threading.RLock()
 _stop_event = threading.Event()
@@ -47,19 +56,83 @@ def _fetch_pending(after_seq: int) -> Optional[dict]:
         return data if isinstance(data, dict) and data.get("ok") else None
 
 
+def _ensure_windows_aumid() -> None:
+    """Register HKCU AppUserModelId so Windows toasts show 'HECOS' instead of 'Python'."""
+    global _win_aumid_ready
+    if _win_aumid_ready or os.name != "nt":
+        return
+    try:
+        import winreg
+        key_path = rf"Software\Classes\AppUserModelId\{_WIN_APP_ID}"
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, _WIN_DISPLAY_NAME)
+            if _WIN_ICON_PATH.exists():
+                winreg.SetValueEx(key, "IconUri", 0, winreg.REG_SZ, str(_WIN_ICON_PATH))
+                winreg.SetValueEx(key, "IconBackgroundColor", 0, winreg.REG_SZ, "FF0A0E1A")
+        _win_aumid_ready = True
+    except Exception as exc:
+        print(f"[TRAY:NOTIFY] Could not register AUMID '{_WIN_APP_ID}': {exc}")
+
+
+def _show_windows_toast(title: str, message: str) -> bool:
+    """Send a native Windows Toast bound to Hecos.Tray AUMID (no 'Python' header)."""
+    if os.name != "nt":
+        return False
+    _ensure_windows_aumid()
+    xml_payload = (
+        '<toast><visual><binding template="ToastGeneric">'
+        f"<text>{_xml_escape(title)}</text>"
+        f"<text>{_xml_escape(message)}</text>"
+        "</binding></visual></toast>"
+    )
+    ps_script = (
+        "$ErrorActionPreference='Stop';"
+        "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null;"
+        "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null;"
+        "$doc = New-Object Windows.Data.Xml.Dom.XmlDocument;"
+        "$doc.LoadXml($env:HECOS_TOAST_XML);"
+        "$toast = [Windows.UI.Notifications.ToastNotification]::new($doc);"
+        "$notifier = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($env:HECOS_TOAST_APPID);"
+        "$notifier.Show($toast);"
+    )
+    env = os.environ.copy()
+    env["HECOS_TOAST_XML"] = xml_payload
+    env["HECOS_TOAST_APPID"] = _WIN_APP_ID
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=6.0,
+            creationflags=flags,
+        )
+        if res.returncode != 0:
+            err = (res.stderr or "").strip()
+            print(f"[TRAY:NOTIFY] WinRT toast failed (rc={res.returncode}): {err}")
+            return False
+        return True
+    except Exception as exc:
+        print(f"[TRAY:NOTIFY] WinRT toast exception: {exc}")
+        return False
+
+
 def _show_os_notification(icon, title: str, message: str) -> bool:
     global _last_notify_ts
-    if icon is None or not hasattr(icon, "notify"):
-        return False
     now = time.monotonic()
     gap = now - _last_notify_ts
     if gap < _MIN_NOTIFY_GAP_SEC:
         time.sleep(_MIN_NOTIFY_GAP_SEC - gap)
     try:
-        # Safe lengths for Windows Toast / pystray backends
         safe_title = str(title or "HECOS")[:64]
         safe_msg = str(message or "")[:240]
         if not safe_msg:
+            return False
+        if os.name == "nt" and _show_windows_toast(safe_title, safe_msg):
+            _last_notify_ts = time.monotonic()
+            return True
+        if icon is None or not hasattr(icon, "notify"):
             return False
         icon.notify(safe_msg, safe_title)
         _last_notify_ts = time.monotonic()
